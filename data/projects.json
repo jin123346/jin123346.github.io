@@ -436,7 +436,7 @@
     "category": "personal",
     "title": "Port Pulse",
     "subtitle": "해양수산부 선박 입출항 신고·VTS 관제 데이터를 수집해 항만별 일일 KPI와 이상징후를 보여주는 데이터 파이프라인 + 대시보드",
-    "period": "2026.09 ~ 2026.10",
+    "period": "2026.09 ~ 2026.11",
     "team": "개인 프로젝트",
     "thumbnail": "assets/images/projects/port-pulse/dashboard.webp",
     "tags": [
@@ -444,13 +444,15 @@
       "PostgreSQL",
       "Spring Boot",
       "Airflow",
-      "Data Pipeline"
+      "Data Pipeline",
+      "Grafana"
     ],
     "resumeBullets": [
       "해양수산부 선박 입출항·VTS 관제 API를 수집해 raw → fact → mart 3계층으로 설계하고, UPSERT 기반 멱등 적재와 실행 이력·재개 기능 구현, Airflow DAG로 6시간 간격 정기 수집 운영",
       "공통 키가 없는 신고와 관제를 6단계 규칙으로 1:1 매칭해 매칭률 77.1% → 96.2%로 개선, 중복 신고 판정과 항만별 일일 KPI·28일 z-score 이상징후 산출",
       "Spring Boot(Java 21)로 KPI·선박 이력·관제 타임라인 조회 API와 파이프라인 실행 API 구현, 범위 조건·복합 인덱스·LATERAL 조인으로 조회 설계",
-      "적재 후 매칭률·레이어 간 건수 일치·누락일을 점검하는 품질 모니터링을 파이프라인과 대시보드에 포함"
+      "적재 후 매칭률·레이어 간 건수 일치·누락일을 점검하는 품질 모니터링을 파이프라인과 대시보드에 포함",
+      "Prometheus·Grafana로 운영 DB와 분리된 PostgreSQL 모니터링 환경(독립 Compose, named volume)을 구축하고, 6개 운영 지표 대시보드와 Grafana Alerting–Gmail 알림 연동 검증"
     ],
     "problem": "입출항 신고와 VTS 관제 기록은 출처가 다르고, 중복 신고·누락·시각 불일치가 섞여 있어 그대로는 \"오늘 부산항에 몇 척이 들어왔나\"조차 믿기 어렵습니다.\n\n원본을 보존하는 raw → 정합성을 맞춘 fact → 집계된 mart로 레이어를 나누고, 신고와 관제를 매칭해 대표 입출항 시각을 정하는 방식으로 풀었습니다.",
     "role": [
@@ -725,6 +727,79 @@
         }
       },
       {
+        "title": "PostgreSQL 모니터링: 운영 DB와 분리한 관측 환경 (2026.11)",
+        "text": "PostgreSQL의 운영 상태와 성능을 실시간으로 관찰하고, 장애나 이상 징후를 알림으로 받고, 향후 메이저 버전 업그레이드 전후 성능을 비교할 수 있는 기반을 만들기 위해 모니터링 환경을 구축했습니다. 모니터링은 애플리케이션과 독립적으로 운영되도록 설계했습니다.",
+        "items": [
+          "db-monitoring/ 디렉터리에 독립 Docker Compose 프로젝트로 구성해 애플리케이션·운영 DB와 배포 단위를 분리",
+          "기존 PostgreSQL과는 Docker 네트워크만 공유하고, Prometheus·Grafana 데이터는 별도 named volume에서 관리. 모니터링 스택을 재시작하거나 재구성해도 운영 DB와 DB 볼륨에는 영향 없음",
+          "postgres_exporter가 DB 통계를 메트릭으로 노출하고, Prometheus가 15초 주기로 수집·저장, Grafana가 시각화와 알림을 담당"
+        ],
+        "image": {
+          "src": "assets/images/projects/port-pulse/monitoring-architecture.svg",
+          "alt": "PostgreSQL 16에서 postgres_exporter, Prometheus, Grafana, Grafana Alerting, Gmail SMTP로 이어지는 모니터링 아키텍처. 모니터링 스택은 독립 Docker Compose 프로젝트이며 기존 DB와 네트워크만 공유",
+          "caption": "모니터링 아키텍처: 운영 DB와 분리된 db-monitoring Compose 프로젝트"
+        }
+      },
+      {
+        "title": "지표의 의미를 알고 고른 6개 패널",
+        "table": {
+          "wrap": true,
+          "head": [
+            "패널",
+            "보는 이유"
+          ],
+          "rows": [
+            [
+              "PostgreSQL Availability",
+              "exporter가 DB 접속에 성공했는지(1/0). 장애 여부를 가장 먼저 판단"
+            ],
+            [
+              "Database Connections",
+              "현재 연결 수. 연결 누수나 급증 확인"
+            ],
+            [
+              "Transaction Throughput (TPS)",
+              "commit·rollback은 누적 카운터라 rate()로 초당 처리량을 계산. rollback까지 합쳐 실제 처리량을 봄"
+            ],
+            [
+              "Database Cache Hit Ratio",
+              "디스크 대신 버퍼 캐시에서 읽은 비율. 낮아지면 메모리 부족이나 비효율 쿼리 신호"
+            ],
+            [
+              "Database Deadlocks",
+              "누적값이라 increase()로 5분 구간 증가량을 봄"
+            ],
+            [
+              "Database Size",
+              "데이터베이스 저장 용량 추세"
+            ]
+          ]
+        },
+        "image": {
+          "src": "assets/images/projects/port-pulse/grafana-dashboard.webp",
+          "alt": "Grafana 대시보드 port_pulse Monitoring: PostgreSQL Availability, Database Connections, TPS, Cache Hit Ratio, Deadlocks, Database Size 6개 패널",
+          "caption": "Grafana 대시보드 port_pulse Monitoring: 가용성, 연결 수, TPS, 캐시 적중률, Deadlock, DB 크기"
+        }
+      },
+      {
+        "title": "사용한 주요 PromQL",
+        "code": "# DB 가용성\npg_up{job=\"postgresql\"}\n\n# DB 연결 수\npg_stat_database_numbackends{datname=\"portpulse\"}\n\n# TPS\nrate(pg_stat_database_xact_commit{datname=\"portpulse\"}[5m])\n+\nrate(pg_stat_database_xact_rollback{datname=\"portpulse\"}[5m])\n\n# Deadlock\nincrease(pg_stat_database_deadlocks{datname=\"portpulse\"}[5m])\n\n# DB 크기\npg_database_size_bytes{datname=\"portpulse\"}\n\n# DB 연결 사용률 (향후 경고 규칙 기준)\n100 *\nsum(pg_stat_database_numbackends{job=\"postgresql\"})\n/\nmax(pg_settings_max_connections{job=\"postgresql\"})"
+      },
+      {
+        "title": "Grafana Alerting과 Gmail SMTP 알림",
+        "items": [
+          "Gmail SMTP 인증으로 알림 채널을 구성하고 테스트 메일 발송 성공",
+          "테스트 알림이 Firing 상태가 되고 실제 이메일로 수신되는 것까지 검증",
+          "DB 연결 사용률 쿼리는 향후 경고 규칙에 활용할 예정"
+        ]
+      },
+      {
+        "title": "메이저 업그레이드 대비 관측 기반",
+        "items": [
+          "업그레이드 전에 TPS, 캐시 적중률, 연결 수 같은 기준값을 쌓아두고, 업그레이드 후 같은 패널로 전후를 비교할 수 있게 함"
+        ]
+      },
+      {
         "title": "트러블슈팅",
         "table": {
           "wrap": true,
@@ -772,6 +847,7 @@
         "label": "입항 합계 fact → mart 일치, mart 누락일 0"
       },
       "33개 항만 일일 KPI·이상징후 대시보드와 선박 히스토리, 파이프라인 실행·재개, 품질 모니터링까지 구현하고 Airflow로 6시간 간격 정기 수집 운영 중",
+      "PostgreSQL 모니터링: Healthcheck 정상화, pg_up = 1, Prometheus Target 정상 수집, Grafana–Prometheus 연결, 6개 패널 구성, 테스트 알림 이메일 수신까지 검증",
       "배운 점: 출항 기록이 없는 배를 \"정박 중\"으로 보여주다 다음 항만 입항 기록과의 모순을 발견해 \"출항 미확인\" 상태를 따로 둠. 집계와 목록은 같은 기준이어야 숫자가 맞고, 범위 조건·복합 인덱스·LATERAL 같은 SQL 선택이 조회 성능을 좌우함",
       "향후: DB 플래그 기반 협조적 취소, 출항 누락 건수 모니터링 지표, 인덱스 적용 전후 EXPLAIN ANALYZE 기록, Controller·Repository 테스트 코드"
     ],
@@ -784,7 +860,11 @@
       "JdbcClient",
       "Apache Airflow",
       "Open API · XML",
-      "HTML/JS"
+      "HTML/JS",
+      "postgres_exporter",
+      "Prometheus",
+      "Grafana",
+      "Grafana Alerting"
     ],
     "images": [
       {
