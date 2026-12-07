@@ -19,7 +19,7 @@
     const list = clean(projects);
     App.render(root, [
       h('div', { class: 'pf-toolbar no-print' },
-        h('p', {}, `표지와 프로젝트 ${list.length}개를 한 PDF로 저장합니다. 인쇄 창에서 대상을 "PDF로 저장"으로 고르면 링크도 눌러집니다.`),
+        h('p', {}, `표지와 프로젝트 ${list.length}개를 한 PDF로 저장합니다. 인쇄 창에서 대상을 "PDF로 저장"으로 고르면 링크도 눌러집니다. 인쇄 창의 "머리글과 바닥글"은 꺼주세요(출력 시각·주소가 찍히지 않게).`),
         h('button', { class: 'btn btn-primary', type: 'button', id: 'pf-print' }, '전체 PDF')),
       renderCover(profile, list),
       list.map((p) => h('article', { class: 'pf-project', id: `pf-${p.id}` },

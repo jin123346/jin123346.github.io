@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 660" width="760" height="660" font-family="Pretendard, 'Pretendard Variable', 'Noto Sans CJK KR', 'Apple SD Gothic Neo', sans-serif" xmlns:c2pa="http://c2pa.org/manifest">
+  <title>Port Pulse 전체 아키텍처</title>
+  <desc>서비스 컨테이너(PostgreSQL, Spring Boot, React/Nginx)는 port_pulse Docker Compose로 묶여 있다. 해양수산부 공공 API를 Python 파이프라인(Airflow 6시간 주기)이 수집해 PostgreSQL 16(audit, raw, master, fact, mart)에 적재한다. Spring Boot API가 SQL로 조회해 React 대시보드에 제공하고, 수집 실행 요청을 Python 파이프라인에 보낸다. AI Agent는 Spring Boot에서 Gemini API Function Calling으로 조회 기능을 호출한다. DB 모니터링은 별도 Compose의 postgres_exporter, Prometheus, Grafana, Gmail 알림으로 구성된다.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8a9893"/></marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f6fd6"/></marker>
+  </defs>
+  <style>
+    .n{font-size:15px;font-weight:700;fill:#111}
+    .d{font-size:12.5px;fill:#444}
+    .l{font-size:12px;fill:#56625e}
+    .box{fill:#fff;stroke:#cfd6d3;stroke-width:1.5}
+  </style>
+  <rect width="760" height="660" fill="#fff"/>
+
+  <!-- row 1 -->
+  <rect x="20" y="20" width="220" height="92" rx="12" class="box"/>
+  <text x="130" y="52" text-anchor="middle" class="n">해양수산부 공공 API</text>
+  <text x="130" y="76" text-anchor="middle" class="d">선박 입출항 신고</text>
+  <text x="130" y="96" text-anchor="middle" class="d">VTS 관제 이벤트</text>
+
+  <rect x="280" y="20" width="230" height="92" rx="12" class="box"/>
+  <text x="395" y="50" text-anchor="middle" class="n">Python 파이프라인</text>
+  <text x="395" y="74" text-anchor="middle" class="d">수집 → 매칭 → 적재 · 품질 검증</text>
+  <text x="395" y="96" text-anchor="middle" class="d" style="fill:#2f5d50">정기: Airflow(별도 Compose) · 수동: Backend</text>
+  <line x1="242" y1="66" x2="276" y2="66" stroke="#8a9893" stroke-width="2" marker-end="url(#a)"/>
+
+  <!-- app compose boundary -->
+  <rect x="10" y="150" width="545" height="384" rx="14" fill="none" stroke="#7c6fd6" stroke-width="1.5" stroke-dasharray="7 5"/>
+  <text x="26" y="526" class="l" style="fill:#5b4fc4;font-weight:700">port_pulse · Docker Compose (Multi-stage Build 이미지)</text>
+  <!-- postgres -->
+  <rect x="20" y="160" width="520" height="170" rx="12" fill="#fafbfb" stroke="#cfd6d3" stroke-width="1.5"/>
+  <text x="38" y="186" class="n">PostgreSQL 16</text>
+  <text x="522" y="186" text-anchor="end" class="l">5개 스키마 · 19개 테이블</text>
+  <g>
+    <rect x="38" y="204" width="92" height="52" rx="9" class="box" style="fill:#f5f3ff;stroke:#c4b5fd"/>
+    <text x="84" y="226" text-anchor="middle" class="n" style="font-size:14px">audit</text><text x="84" y="245" text-anchor="middle" class="l">실행 이력</text>
+    <rect x="140" y="204" width="92" height="52" rx="9" class="box"/>
+    <text x="186" y="226" text-anchor="middle" class="n" style="font-size:14px">raw</text><text x="186" y="245" text-anchor="middle" class="l">원본 보존</text>
+    <rect x="250" y="204" width="92" height="52" rx="9" class="box" style="fill:#e8f0fd;stroke:#2f6fd6"/>
+    <text x="296" y="226" text-anchor="middle" class="n" style="font-size:14px">fact</text><text x="296" y="245" text-anchor="middle" class="l">매칭·중복</text>
+    <rect x="360" y="204" width="160" height="52" rx="9" class="box" style="fill:#fff7ed;stroke:#f2b766"/>
+    <text x="440" y="226" text-anchor="middle" class="n" style="font-size:14px">mart</text><text x="440" y="245" text-anchor="middle" class="l">일일 KPI · 이상징후</text>
+    <rect x="140" y="268" width="380" height="44" rx="9" class="box" style="fill:#f0fdfa;stroke:#7dd3c4"/>
+    <text x="330" y="295" text-anchor="middle" class="l"><tspan font-weight="700" fill="#0f766e" font-size="14">master</tspan>  항만 코드 · 선종 · 관제 유형 · 공휴일</text>
+  </g>
+  <g stroke="#8a9893" stroke-width="1.8" fill="none" marker-end="url(#a)">
+    <line x1="232" y1="230" x2="246" y2="230"/>
+    <line x1="342" y1="230" x2="356" y2="230"/>
+    <line x1="395" y1="114" x2="395" y2="156"/>
+  </g>
+  <text x="385" y="142" class="l" text-anchor="end">적재 (UPSERT)</text>
+
+  <!-- monitoring column -->
+  <rect x="580" y="160" width="160" height="330" rx="12" fill="#f3f7f5" stroke="#2f5d50" stroke-dasharray="6 5"/>
+  <text x="660" y="184" text-anchor="middle" class="n" style="font-size:13.5px;fill:#2f5d50">DB 모니터링</text>
+  <text x="660" y="202" text-anchor="middle" class="l">독립 Compose</text>
+  <g>
+    <rect x="596" y="216" width="128" height="44" rx="9" class="box" style="stroke:#2f5d50"/><text x="660" y="243" text-anchor="middle" class="d" font-weight="700">postgres_exporter</text>
+    <rect x="596" y="282" width="128" height="44" rx="9" class="box" style="stroke:#2f5d50"/><text x="660" y="309" text-anchor="middle" class="d" font-weight="700">Prometheus</text>
+    <rect x="596" y="348" width="128" height="52" rx="9" class="box" style="stroke:#2f5d50"/><text x="660" y="371" text-anchor="middle" class="d" font-weight="700">Grafana</text><text x="660" y="389" text-anchor="middle" class="l">Alerting</text>
+    <rect x="596" y="422" width="128" height="44" rx="9" class="box" style="stroke:#2f5d50"/><text x="660" y="449" text-anchor="middle" class="d" font-weight="700">Gmail SMTP</text>
+  </g>
+  <g stroke="#8a9893" stroke-width="1.6" fill="none" marker-end="url(#a)">
+    <line x1="542" y1="238" x2="592" y2="238"/>
+    <line x1="660" y1="262" x2="660" y2="278"/>
+    <line x1="660" y1="328" x2="660" y2="344"/>
+    <line x1="660" y1="402" x2="660" y2="418"/>
+  </g>
+
+  <!-- row 3 -->
+  <rect x="20" y="390" width="220" height="110" rx="12" class="box"/>
+  <text x="130" y="422" text-anchor="middle" class="n">React (Nginx)</text>
+  <text x="130" y="446" text-anchor="middle" class="d">Overview · 항만 상세</text>
+  <text x="130" y="468" text-anchor="middle" class="d">기간별 통계</text>
+  <text x="130" y="490" text-anchor="middle" class="d" style="fill:#2f6fd6">AI 채팅</text>
+
+  <rect x="280" y="390" width="230" height="110" rx="12" class="box"/>
+  <text x="395" y="422" text-anchor="middle" class="n">Spring Boot API</text>
+  <text x="395" y="446" text-anchor="middle" class="d">JdbcClient · Python 실행 환경</text>
+  <text x="395" y="468" text-anchor="middle" class="d">조회 · 기간 통계 · 실행 · 품질</text>
+  <text x="395" y="490" text-anchor="middle" class="d" style="fill:#2f6fd6">AI Agent · 대화 세션</text>
+
+  <g stroke="#8a9893" stroke-width="2" fill="none" marker-end="url(#a)">
+    <line x1="395" y1="332" x2="395" y2="386"/>
+    <line x1="278" y1="445" x2="244" y2="445"/>
+    <path d="M512 420 L560 420 L560 140 L470 140 L470 116"/>
+  </g>
+  <text x="405" y="364" class="l">SQL 조회</text>
+  <text x="566" y="132" class="l" text-anchor="start">수집 실행 요청</text>
+
+  <!-- gemini -->
+  <rect x="280" y="560" width="230" height="80" rx="12" fill="#e8f0fd" stroke="#2f6fd6" stroke-width="1.6"/>
+  <text x="395" y="594" text-anchor="middle" class="n">Gemini API</text>
+  <text x="395" y="618" text-anchor="middle" class="d">자연어 → 조회 함수 선택</text>
+  <line x1="395" y1="504" x2="395" y2="556" stroke="#2f6fd6" stroke-width="2" marker-end="url(#g)" marker-start="url(#g)"/>
+  <text x="405" y="552" class="l" style="fill:#2f6fd6">Function Calling</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTpiODJiZWFlMS1lYTA5LTQ0OTgtOTJiMC1kOWVkMzA5OWRkMGEAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaDflXq6ZXUKuK6ejiDk4GLsAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDoxNGIwMDFlYy0wYzhiLTRhODQtYmI4MC02ODA4NjFkMmRlZDRscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNorB1a0aYdoSQzoQ0VHc+VaAAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggMzNgd+tTtbqDLq6Cwtg7mLaYWtdZniaBOH2UAyeWM8WkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaFldtQyjP4bqdfpTxWUR3AUAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIFpQmqT2JNd70k0v25vS9gTHJo+NEJemmv37qqMebHb7ZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GR5YZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmI4MmJlYWUxLWVhMDktNDQ5OC05MmIwLWQ5ZWQzMDk5ZGQwYS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjY5MzlkY2I3LTljMWMtNDZhOC05NGMyLTYyMTllOTkyMzA3OHJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCAzM2B361O1uoMuroLC2DuYtpha11meJoE4fZQDJ5YzxaJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggBueT+/4nL1Vz5H1m272UU9jKHAeAWkIFxCCU1Qt8cxyiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggl4EpVD0VZFzZ8rAWA8K/DKFP9In0gA3r4lDdM4RvKIh0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQFNBrMOXmncz9HEbPgCh/fkKxNcnY8OSnIFLHHFhwDnp7voKqffxa0fXzynkiTDclPHsPqHKleV+ACv/HXF5bRM=</c2pa:manifest></metadata></svg>

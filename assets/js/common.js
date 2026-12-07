@@ -88,7 +88,7 @@ const App = (() => {
         if (/^[-•]\s+/.test(line)) {
           if (!list) { list = h('ul', { class: 'text-list' }); out.push(list); }
           const body = line.replace(/^[-•]\s+/, '');
-          const m = body.match(/^([^:：]{1,8})[:：]\s*(.+)$/);
+          const m = body.match(/^([^:：]{1,10})[:：]\s*(.+)$/);
           list.append(m ? h('li', {}, h('strong', {}, `${m[1]}:`), ' ', m[2]) : h('li', {}, body));
           continue;
         }

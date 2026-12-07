@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 1040" width="760" height="1040" font-family="Pretendard, 'Pretendard Variable', 'Noto Sans CJK KR', 'Apple SD Gothic Neo', sans-serif" xmlns:c2pa="http://c2pa.org/manifest">
+  <title>Port Pulse 데이터베이스 구조</title>
+  <desc>PostgreSQL 5개 스키마 19개 테이블. audit(수집 관리 2), raw(원천과 변경 이력 6), fact(정제·통합 2), mart(서비스용 집계 1), master(기준정보 8). 실선은 스키마 내부 FK 제약, 점선은 스키마 간 ID·코드 참조(논리적 관계).</desc>
+  <defs>
+    <marker id="fk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+    <marker id="lg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker>
+  </defs>
+  <rect width="760" height="1040" fill="#fff"/>
+  <style>
+    .t{font-size:14px;font-weight:700;fill:#0f172a}
+    .d{font-size:12px;fill:#64748b}
+    .s{font-size:15px;font-weight:700}
+    .c{font-size:12px;fill:#475569}
+    .k{font-size:12.5px;fill:#334155}
+    .box{fill:#fff;stroke-width:1.2}
+  </style>
+
+  <rect x="10" y="10" width="740" height="122" rx="10" fill="#f5f3ff" stroke="#8b5cf6" stroke-opacity=".55"/>
+  <text x="26" y="36" class="s" fill="#7c3aed">audit · 수집 관리 (2)</text>
+  <rect x="34" y="52" width="250" height="60" rx="7" class="box" stroke="#a78bfa"/>
+  <text x="50" y="76" class="t">pipeline_run</text><text x="50" y="98" class="d">실행 단위 · 상태 · 수집 기간 · 실행 경로</text>
+  <rect x="476" y="52" width="250" height="60" rx="7" class="box" stroke="#a78bfa"/>
+  <text x="492" y="76" class="t">api_request</text><text x="492" y="98" class="d">API 요청 단위 · 페이지 · 건수 · 오류</text>
+  <line x1="474" y1="82" x2="288" y2="82" stroke="#475569" stroke-width="1.6" marker-end="url(#fk)"/>
+  <text x="381" y="74" text-anchor="middle" class="c">run_id</text>
+
+  <line x1="600" y1="134" x2="600" y2="160" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#lg)"/>
+  <text x="610" y="152" class="c">API 요청 식별자 참조</text>
+
+  <rect x="10" y="162" width="740" height="312" rx="10" fill="#f8fafc" stroke="#64748b" stroke-opacity=".5"/>
+  <text x="26" y="188" class="s" fill="#475569">raw · 원천 데이터와 변경 이력 (6)</text>
+  <text x="34" y="214" class="c" font-weight="700">입출항 신고</text>
+  <text x="516" y="214" class="c" font-weight="700">관제</text>
+
+  <rect x="34" y="224" width="210" height="58" rx="7" class="box" stroke="#94a3b8"/>
+  <text x="48" y="247" class="t">mof_ship_call</text><text x="48" y="268" class="d">입출항 신고 원본</text>
+  <rect x="270" y="224" width="210" height="58" rx="7" class="box" stroke="#e0b46a" style="fill:#fffbeb"/>
+  <text x="284" y="247" class="t">mof_ship_call_history</text><text x="284" y="268" class="d">신고 변경 이력</text>
+  <rect x="34" y="312" width="210" height="58" rx="7" class="box" stroke="#94a3b8"/>
+  <text x="48" y="335" class="t">mof_ship_call_detail</text><text x="48" y="356" class="d">상세 신고 원본</text>
+  <rect x="270" y="312" width="210" height="58" rx="7" class="box" stroke="#e0b46a" style="fill:#fffbeb"/>
+  <text x="284" y="335" class="t" style="font-size:13px">mof_ship_call_detail_history</text><text x="284" y="356" class="d">상세 신고 변경 이력</text>
+
+  <rect x="516" y="224" width="210" height="58" rx="7" class="box" stroke="#94a3b8"/>
+  <text x="530" y="247" class="t">mof_control_call</text><text x="530" y="268" class="d">관제 정보 원본</text>
+  <rect x="516" y="312" width="210" height="58" rx="7" class="box" stroke="#94a3b8"/>
+  <text x="530" y="335" class="t">mof_control_event</text><text x="530" y="356" class="d">관제 이벤트 원본</text>
+
+  <g stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#fk)">
+    <line x1="268" y1="253" x2="248" y2="253"/>
+    <line x1="139" y1="310" x2="139" y2="286"/>
+    <line x1="621" y1="310" x2="621" y2="286"/>
+  </g>
+  <line x1="268" y1="341" x2="248" y2="341" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#lg)"/>
+  <text x="146" y="302" class="c">ship_call_raw_id</text>
+  <text x="628" y="302" class="c">control_call_raw_id</text>
+  <text x="34" y="404" class="k">· 모든 원본은 API 응답 그대로 raw_payload(JSON)로 보존, 최초 적재·갱신 시각 관리</text>
+  <text x="34" y="428" class="k">· 입출항 신고와 상세 신고는 값이 바뀌면 old_payload · new_payload를 history 테이블에 기록</text>
+  <text x="34" y="452" class="k">· 같은 기간을 다시 수집해도 중복 없이 반영 (UPSERT)</text>
+
+  <line x1="190" y1="476" x2="190" y2="504" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#lg)"/>
+  <text x="200" y="496" class="c">*_raw_id 참조 · 매칭 · 중복 판정</text>
+
+  <rect x="10" y="506" width="366" height="230" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-opacity=".55"/>
+  <text x="26" y="532" class="s" fill="#2563eb">fact · 정제·통합 (2)</text>
+  <rect x="28" y="546" width="330" height="96" rx="7" class="box" stroke="#93c5fd"/>
+  <text x="42" y="570" class="t">fact_ship_call</text><text x="42" y="590" class="d">Grain: 신고 1건당 1행</text>
+  <text x="42" y="610" class="d">대표 입출항 시각·출처 · 관제 매칭 등급</text>
+  <text x="42" y="630" class="d">중복 의심 여부 · 체류 시간 · 총톤수</text>
+  <rect x="28" y="654" width="330" height="70" rx="7" class="box" stroke="#93c5fd"/>
+  <text x="42" y="678" class="t">fact_control_event</text><text x="42" y="698" class="d">Grain: 관제 이벤트 1건당 1행</text>
+  <text x="42" y="716" class="d">다음 이벤트까지 걸린 시간 (관제 타임라인)</text>
+
+  <line x1="190" y1="738" x2="190" y2="766" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#lg)"/>
+  <text x="200" y="758" class="c">일별 집계 · Z-score 계산</text>
+
+  <rect x="10" y="768" width="366" height="232" rx="10" fill="#fff7ed" stroke="#d97706" stroke-opacity=".6"/>
+  <text x="26" y="794" class="s" fill="#b45309">mart · 서비스용 집계 (1)</text>
+  <rect x="28" y="808" width="330" height="178" rx="7" class="box" stroke="#fbbf24"/>
+  <rect x="28" y="808" width="330" height="30" rx="7" fill="#d97706"/>
+  <text x="193" y="829" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">port_daily_kpi</text>
+  <text x="42" y="860" class="k">PK: port_code + kpi_date (항만 × 날짜)</text>
+  <text x="42" y="882" class="k">입항·출항 건수 · 평균 총톤수</text>
+  <text x="42" y="904" class="k">7일 평균 대비 증감률 · 전년 동일 요일 비교(364일 전)</text>
+  <text x="42" y="926" class="k">직전 28일 평균·표준편차 기반 이상징후 탐지 (|Z| ≥ 3)</text>
+  <text x="42" y="948" class="k">is_complete_day · is_anomaly · anomaly_reason</text>
+  <text x="42" y="970" class="k">요일 · 주말 · 공휴일 이름</text>
+
+  <rect x="394" y="506" width="356" height="494" rx="10" fill="#f0fdfa" stroke="#0d9488" stroke-opacity=".55"/>
+  <text x="410" y="532" class="s" fill="#0f766e">master · 기준정보 (8)</text>
+  <rect x="410" y="546" width="158" height="52" rx="7" class="box" stroke="#5eead4"/>
+  <text x="422" y="568" class="t" style="font-size:13px">port_master</text><text x="422" y="587" class="d">항만 기준정보</text>
+  <rect x="578" y="546" width="158" height="52" rx="7" class="box" stroke="#5eead4"/>
+  <text x="590" y="568" class="t" style="font-size:13px">dim_mof_port_code</text><text x="590" y="587" class="d">해수부 항만 코드</text>
+  <rect x="452" y="630" width="242" height="52" rx="7" class="box" stroke="#5eead4"/>
+  <text x="466" y="652" class="t" style="font-size:13px">bridge_port_mof_code</text><text x="466" y="671" class="d">항만 ↔ 해수부 코드 매핑</text>
+  <g stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#fk)">
+    <path d="M520 628 L520 614 L489 614 L489 602"/>
+    <path d="M628 628 L628 614 L657 614 L657 602"/>
+  </g>
+  <rect x="410" y="702" width="326" height="50" rx="7" class="box" stroke="#5eead4"/>
+  <text x="422" y="724" class="t" style="font-size:13px">dim_mof_vessel_kind</text><text x="422" y="742" class="d">선종 · 관제 대상 여부</text>
+  <rect x="410" y="762" width="326" height="50" rx="7" class="box" stroke="#5eead4"/>
+  <text x="422" y="784" class="t" style="font-size:13px">dim_control_event_type</text><text x="422" y="802" class="d">관제 이벤트 유형</text>
+  <rect x="410" y="822" width="326" height="50" rx="7" class="box" stroke="#5eead4"/>
+  <text x="422" y="844" class="t" style="font-size:13px">dim_calendar</text><text x="422" y="862" class="d">날짜 · 주말 · 공휴일</text>
+  <rect x="410" y="882" width="158" height="50" rx="7" class="box" stroke="#5eead4"/>
+  <text x="422" y="904" class="t" style="font-size:13px">domestic_port</text><text x="422" y="922" class="d">국내 항만</text>
+  <rect x="578" y="882" width="158" height="50" rx="7" class="box" stroke="#5eead4"/>
+  <text x="590" y="904" class="t" style="font-size:13px">international_port</text><text x="590" y="922" class="d">해외 항만</text>
+  <text x="410" y="958" class="c">→ fact: 선종 · 관제 이벤트 유형</text>
+  <text x="410" y="978" class="c">→ mart: 해수부 항만 코드 · 날짜·공휴일</text>
+
+  <line x1="392" y1="690" x2="380" y2="690" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#lg)"/>
+  <line x1="392" y1="990" x2="380" y2="990" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#lg)"/>
+
+  <line x1="24" y1="1022" x2="58" y2="1022" stroke="#475569" stroke-width="1.6" marker-end="url(#fk)"/>
+  <text x="66" y="1026" class="c">물리적 FK 제약 관계</text>
+  <line x1="214" y1="1022" x2="248" y2="1022" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#lg)"/>
+  <text x="256" y="1026" class="c">논리적 참조 및 데이터 가공 관계</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo5ZDRmMDczOS1kNjM3LTRiYzctYjgzYS1iNjhjYWZhMDMxMTkAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaJCJQJ+WNDrcuPaY3WVPql4AAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo5ZjU3YmJhNi1iM2E4LTRlZWItODdmNi0wNjM4YTdkNWU0ZGRscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNodKeFnvMTUvyfu8xFN8vwOQAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggtnIVN5a5sGCpIaBB7RGJBGY+LWcvOh6fanWKXC5NnZikZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaOR3od5vObS+7eOHDVR5TpsAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYINjmyr98/GurG6LxX7dO89tI2Xu1VrQHq9R/N9BmdKbDZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GSfOZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjlkNGYwNzM5LWQ2MzctNGJjNy1iODNhLWI2OGNhZmEwMzExOS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmY0MzQyNzUxLTNlYWYtNDdiNi1iYWZkLWU4NjkwNjhlZGMzMHJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCC2chU3lrmwYKkhoEHtEYkEZj4tZy86Hp9qdYpcLk2dmKJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggd6Ar/MQcYe0GsGe/66vLnt8qlD9CJzpQm63C4DuazwKiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggvsnWB4a7Ic9YYCOEqrWHc6KeOu7YLzdJwNLpB4nynuN0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQLAR22oP917viLve9WXK3kOSD8g0icU2dLInmi6WJ26DZ/hl41NoSr3q06K64ddzCk37bI6Eg2WVmucW4dkNepU=</c2pa:manifest></metadata></svg>

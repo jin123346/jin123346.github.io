@@ -349,7 +349,12 @@
         "caption": "대시보드: 앱·기준 데이터 버전 표시, 임시 저장 작업 현황, 종정보 마스터 업데이트 이력과 자동 백업"
       }
     ],
-    "links": []
+    "links": [
+      {
+        "label": "GitHub",
+        "url": "https://github.com/jin123346/BioFlow"
+      }
+    ]
   },
   {
     "id": "ai-species-id",
@@ -435,421 +440,1326 @@
     "featured": true,
     "category": "personal",
     "title": "Port Pulse",
-    "subtitle": "해양수산부 선박 입출항 신고·VTS 관제 데이터를 수집해 항만별 일일 KPI와 이상징후를 보여주는 데이터 파이프라인 + 대시보드",
-    "period": "2026.09 ~ 2026.11",
+    "subtitle": "항만 입출항 데이터 수집·분석 서비스",
+    "period": "2026.09 ~ 2026.12",
     "team": "개인 프로젝트",
-    "thumbnail": "assets/images/projects/port-pulse/dashboard.webp",
+    "thumbnail": "assets/images/projects/port-pulse/overview.webp",
+    "hideCover": true,
     "tags": [
       "Python",
       "PostgreSQL",
       "Spring Boot",
       "Airflow",
       "Data Pipeline",
-      "Grafana"
+      "Grafana",
+      "React",
+      "Gemini API"
     ],
     "resumeBullets": [
       "해양수산부 선박 입출항·VTS 관제 API를 수집해 raw → fact → mart 3계층으로 설계하고, UPSERT 기반 멱등 적재와 실행 이력·재개 기능 구현, Airflow DAG로 6시간 간격 정기 수집 운영",
       "공통 키가 없는 신고와 관제를 6단계 규칙으로 1:1 매칭해 매칭률 77.1% → 96.2%로 개선, 중복 신고 판정과 항만별 일일 KPI·28일 z-score 이상징후 산출",
       "Spring Boot(Java 21)로 KPI·선박 이력·관제 타임라인 조회 API와 파이프라인 실행 API 구현, 범위 조건·복합 인덱스·LATERAL 조인으로 조회 설계",
       "적재 후 매칭률·레이어 간 건수 일치·누락일을 점검하는 품질 모니터링을 파이프라인과 대시보드에 포함",
-      "Prometheus·Grafana로 운영 DB와 분리된 PostgreSQL 모니터링 환경(독립 Compose, named volume)을 구축하고, 6개 운영 지표 대시보드와 Grafana Alerting–Gmail 알림 연동 검증"
+      "Prometheus·Grafana로 운영 DB와 분리된 PostgreSQL 모니터링 환경(독립 Compose, named volume)을 구축하고, 6개 운영 지표 대시보드와 Grafana Alerting–Gmail 알림 연동 검증",
+      "Gemini Function Calling으로 자연어 질문을 기존 조회 기능에 연결하고, UUID 세션 기반 대화 컨텍스트로 연속 질의 시 조회 조건을 유지하도록 개선",
+      "Spring Boot·React를 Multi-stage Build로 이미지화하고 DB·백엔드·프론트엔드를 Docker Compose로 구성, 민감정보는 env_file로 외부 주입"
     ],
-    "problem": "입출항 신고와 VTS 관제 기록은 출처가 다르고, 중복 신고·누락·시각 불일치가 섞여 있어 그대로는 \"오늘 부산항에 몇 척이 들어왔나\"조차 믿기 어렵습니다.\n\n원본을 보존하는 raw → 정합성을 맞춘 fact → 집계된 mart로 레이어를 나누고, 신고와 관제를 매칭해 대표 입출항 시각을 정하는 방식으로 풀었습니다.",
-    "role": [
-      "개인 프로젝트: 데이터 모델링, Python 수집·적재 파이프라인, Spring Boot 백엔드, 대시보드를 직접 설계·구현",
-      "수집은 멱등하게(같은 기간을 다시 돌려도 중복 없이), 집계는 매번 전체 재계산하도록 설계"
-    ],
-    "solution": [
+    "sections": [
       {
-        "title": "Python ETL과 Spring Boot 조회·모니터링 API의 역할 분리",
-        "text": "Python이 수집·매칭·적재를, Spring Boot가 조회와 수집 실행 요청을 맡고, 실행 상태는 모두 audit.pipeline_run 한 곳에 기록합니다. 정기 실행은 Airflow가 맡고, 실행 경로가 늘어나도 Java 쪽 구조는 바뀌지 않도록 나눴습니다.",
-        "image": {
-          "src": "assets/images/projects/port-pulse/architecture.png",
-          "alt": "아키텍처: 해양수산부 공공 API, Python 파이프라인, PostgreSQL raw·fact·mart, Spring Boot API, 대시보드",
-          "caption": "아키텍처: 수집에서 대시보드까지"
-        },
-        "table": {
-          "wrap": true,
-          "head": [
-            "레이어",
-            "테이블",
-            "역할"
-          ],
-          "rows": [
-            [
-              "raw",
-              "raw.mof_ship_call, raw.mof_control_event 등",
-              "API 응답 원본 보존"
-            ],
-            [
-              "fact",
-              "fact.fact_ship_call, fact.fact_control_event",
-              "신고 1건 = 1행. 관제 매칭·대표 시각·중복 표시, ship_call_raw_id 기준 UPSERT"
-            ],
-            [
-              "mart",
-              "mart.port_daily_kpi",
-              "항만 × 날짜 1행 KPI, 매번 전체 재계산"
-            ],
-            [
-              "audit",
-              "audit.pipeline_run, audit.api_request",
-              "실행 이력·상태·API 요청 기록"
+        "title": "서비스 소개",
+        "part": "개요",
+        "question": "어떤 서비스를 만들었는가?",
+        "blocks": [
+          {
+            "title": "프로젝트 개요",
+            "table": {
+              "wrap": true,
+              "head": [
+                "항목",
+                "내용"
+              ],
+              "rows": [
+                [
+                  "유형",
+                  "개인 프로젝트"
+                ],
+                [
+                  "기간",
+                  "2026.09 ~ 2026.12"
+                ],
+                [
+                  "역할",
+                  "Backend & Data Engineering (기획 · 설계 · 개발)"
+                ],
+                [
+                  "핵심 기술",
+                  "Java 21 · Spring Boot · Python · PostgreSQL 16 · Airflow · Docker · React · Gemini"
+                ]
+              ]
+            }
+          },
+          {
+            "title": "한눈에 보기",
+            "text": "- 데이터 엔지니어링: Python ETL 및 PostgreSQL 데이터 모델링, 6단계 매칭 규칙을 통한 신고·관제 매칭률 77.1% → 96.2% 개선 (+19.1%p, 2026.10 분석, 관제 대상 입항 85,169건 기준)\n- 백엔드·AI: Spring Boot REST API 및 Gemini Function Calling 기반 자연어 항만 순위 조회와 후속 질의 처리 구현\n- 인프라·운영: Docker Multi-stage Build, 역할별 Compose 분리 및 PostgreSQL 모니터링 환경 구축"
+          },
+          {
+            "text": "해양수산부 OpenAPI를 활용해 국내 항만의 선박 입출항 데이터를 자동으로 수집·가공하고, 항만별 현황과 기간별 통계 및 비교 분석 결과를 시각화하는 데이터 서비스입니다.\n\n직전 28일 데이터를 활용한 Z-score 기반 이상치 탐지와 미수집일을 고려한 통계 분석 기능을 제공하며, Gemini Function Calling을 통해 자연어 기반 입출항 순위 조회 및 연속 질의를 지원합니다."
+          },
+          {
+            "panel": "데이터 적재 및 품질 현황 · 2026-12-04 기준",
+            "stats": [
+              {
+                "kicker": "입출항 신고 적재",
+                "value": "92,203건",
+                "label": "중복 신고 125건 식별"
+              },
+              {
+                "kicker": "누적 관제 매칭률",
+                "value": "95.5%",
+                "label": "중복 제외 관제 대상 신고 기준 · 미매칭 4,029건"
+              },
+              {
+                "kicker": "RAW → FACT",
+                "value": "350,360건",
+                "label": "관제 이벤트 건수 일치",
+                "ok": true
+              },
+              {
+                "kicker": "FACT → MART",
+                "value": "92,078건",
+                "label": "입항 집계 건수 일치",
+                "ok": true
+              }
             ]
-          ]
-        }
-      },
-      {
-        "title": "핵심 과제: 공통 키가 없는 신고와 관제를 1:1로 매칭",
-        "text": "신고와 관제는 같은 배의 같은 입항을 서로 다른 시스템이 기록한 것이라 공통 키가 없습니다. 그래서 호출부호·입항횟수·항만·시각을 단서로, 확실한 조건부터 차례로 맞춰보는 방식을 택했습니다.\n\n바로 맞지 않는 이유는 다섯 가지였습니다.",
-        "items": [
-          "시각이 다르다: 신고는 신고·예정 시각, 관제는 실제 통과 시각이라 같은 입항도 수 시간씩 벌어짐",
-          "입항횟수가 어긋난다: 신고 쪽과 관제 쪽 입항횟수가 일치하지 않는 경우가 있음",
-          "항만 단위가 다르다: 관제는 VTS 구역 단위라 신고의 항만 코드와 1:1로 대응하지 않음",
-          "관제가 없는 게 정상인 배가 있다: 선종에 따라 애초에 관제 대상이 아닌 선박이 있음",
-          "같은 입항이 여러 번 신고된다: 중복 신고가 관제 1건을 두고 경쟁하면 엉뚱한 신고에 붙음"
+          }
         ]
       },
       {
-        "title": "매칭 규칙: 엄격한 등급부터 순서대로 적용",
-        "items": [
-          "엄격한 1등급부터 느슨한 6등급까지 차례로 시도하고, 이미 쓴 관제는 다음 단계에서 빼서 관제 1건이 신고 1건에만 붙게(1:1) 함",
-          "몇 등급으로 맞았는지 control_match_priority에 저장해, 느슨한 조건으로 맞은 건만 따로 검증 가능",
-          "선종 기준표로 control_expected를 두고, 매칭률의 분모를 관제 대상 선박으로만 잡음"
-        ],
-        "table": {
-          "wrap": true,
-          "head": [
-            "등급",
-            "조건",
-            "다루는 경우"
-          ],
-          "rows": [
-            [
-              "1",
-              "입항횟수 일치 + 6시간 이내",
-              "가장 확실한 경우"
-            ],
-            [
-              "2",
-              "같은 항구 + 입항 시각 완전 일치",
-              "입항횟수가 없어도 시각으로 확실한 경우"
-            ],
-            [
-              "3",
-              "같은 권역 + 입항 시각 완전 일치",
-              "항구 이름은 다르지만 같은 권역: 신고 위치(항만 코드)만 다른 경우"
-            ],
-            [
-              "4",
-              "입항횟수 다름 + 입항 시각 완전 일치",
-              "입항횟수 값만 어긋난 경우"
-            ],
-            [
-              "5",
-              "입항횟수 일치 + 6시간 초과 (출항 후 관제 제외)",
-              "같은 입항이지만 신고와 실제 시각 차이가 큰 경우"
-            ],
-            [
-              "6",
-              "같은 권역 + ±60분 근사",
-              "마지막 근사 매칭"
+        "title": "담당 역할 및 기술 스택",
+        "question": "무엇을 직접 설계하고 구현했는가?",
+        "blocks": [
+          {
+            "title": "Backend & Data Engineering 중심 개인 프로젝트",
+            "text": "서비스 기획부터 데이터 파이프라인, 데이터베이스 모델링, 백엔드 API 개발, AI 기능 연동 및 운영 환경 구축까지 프로젝트 전반의 설계와 구현을 수행했습니다.",
+            "items": [
+              {
+                "label": "Data Engineering",
+                "text": "공공데이터 수집, Python ETL 개발, Airflow 기반 수집 자동화"
+              },
+              {
+                "label": "Database",
+                "text": "PostgreSQL audit·raw·master·fact·mart 계층 설계, 정제·집계 SQL 구현"
+              },
+              {
+                "label": "Backend",
+                "text": "Spring Boot REST API, 기간별 통계 및 이전 기간 비교, Gemini Function Calling 연동 구현 (Java 코드 직접 작성)"
+              },
+              {
+                "label": "Data Analytics",
+                "text": "Window Function과 Z-score 기반 이상징후 판정 로직 구현"
+              },
+              {
+                "label": "AI Integration",
+                "text": "Gemini Function Calling, 대화 Context 및 세션 관리"
+              },
+              {
+                "label": "Infrastructure & Monitoring",
+                "text": "Docker Compose 기반 서비스 컨테이너화(Multi-stage Build, 환경변수 주입), Prometheus·Grafana 기반 DB 모니터링과 메일 알림"
+              },
+              {
+                "label": "Frontend",
+                "text": "화면·기능 요구사항 설계, AI 코딩 도구를 활용한 React UI 구현과 API 연동 검증"
+              },
+              {
+                "label": "AI-Assisted 개선",
+                "text": "기능 구현 후 AI 코딩 도구(Codex)로 코드 리뷰를 받아 배치 중복 실행 방지, FACT·MART 단일 트랜잭션 처리, 날짜 생략 시 조회 오류를 개선하고 회귀 테스트 추가"
+              }
             ]
-          ]
-        }
-      },
-      {
-        "title": "등급별 누적 매칭률",
-        "text": "관제 대상 입항 85,169건을 기준으로, 저장된 매칭 등급을 1등급부터 누적해 규칙을 하나씩 더할 때 매칭률이 얼마나 오르는지 다시 계산했습니다.",
-        "table": {
-          "head": [
-            "적용 범위",
-            "추가 매칭",
-            "누적 매칭률"
-          ],
-          "rows": [
-            [
-              "1등급만",
-              "65,681",
-              "77.1%"
-            ],
-            [
-              "~ 2등급",
-              "+15,005",
-              "94.7%"
-            ],
-            [
-              "~ 3등급",
-              "+56",
-              "94.8%"
-            ],
-            [
-              "~ 4등급",
-              "+29",
-              "94.8%"
-            ],
-            [
-              "~ 5등급",
-              "+1,076",
-              "96.1%"
-            ],
-            [
-              "~ 6등급",
-              "+98",
-              "96.2%"
-            ],
-            [
-              "미매칭",
-              "3,224",
-              "-"
-            ]
-          ]
-        },
-        "items": [
-          "엄격한 규칙(1등급)만 쓰면 관제 대상의 22.9%를 놓침",
-          "가장 큰 효과는 2등급(같은 항구 + 시각)으로, 입항횟수 없이 1.5만 건(+17.6%p)을 더 매칭",
-          "3·4등급은 합쳐 85건(+0.1%p)으로 드문 경우만 처리. 느슨한 규칙일수록 오매칭 위험이 있어 기여 대비 유지 여부를 검토할 대상",
-          "최종 매칭률 96.2%, 남은 미매칭 3,224건(3.8%)은 모니터링 API에서 추적"
+          },
+          {
+            "title": "기술 스택",
+            "table": {
+              "wrap": true,
+              "head": [
+                "영역",
+                "기술"
+              ],
+              "rows": [
+                [
+                  "Data",
+                  "Python · Apache Airflow · Open API(XML)"
+                ],
+                [
+                  "Database",
+                  "PostgreSQL 16"
+                ],
+                [
+                  "Backend",
+                  "Java 21 · Spring Boot 4.1 · JdbcClient"
+                ],
+                [
+                  "Frontend",
+                  "React · Nginx"
+                ],
+                [
+                  "AI",
+                  "Gemini API · Function Calling"
+                ],
+                [
+                  "Infra · Monitoring",
+                  "Docker Compose (Multi-stage Build) · postgres_exporter · Prometheus · Grafana"
+                ]
+              ]
+            }
+          }
         ]
       },
       {
-        "title": "중복 신고 판정: 호출부호·입항 시각·체류 기간 기준",
-        "items": [
-          "같은 호출부호 + 입항 시각 60분 이내 + 머문 기간이 겹치는 신고를 중복 의심 그룹으로 묶음. 같은 배가 동시에 두 곳에 머물 수 없으므로 항구는 보지 않음",
-          "앞선 신고의 출항이 뒤 신고의 입항보다 이르면 연속 입항으로 보고 중복에서 제외 (예: 12:20 입항 → 12:47 출항 → 13:20 재입항)",
-          "출항 시각은 신고의 출항을 쓰고, 없으면 매칭된 관제의 출항을 사용. 출항 정보가 없으면 기간이 겹치는 것으로 간주",
-          "그룹 안 대표는 관제 매칭 등급이 높은 순 → raw_id가 큰 순으로 1건을 고르고, 집계에는 대표만 사용"
-        ]
-      },
-      {
-        "title": "대표 시각: 확정 신고 → 관제 실측 → 확정 전 신고",
-        "text": "어느 값을 썼는지는 arrival_source / departure_source에 남깁니다. 순서를 이렇게 정한 이유는 다음과 같습니다.",
-        "items": [
-          "1순위 확정 신고: 항만당국이 확정한 공식 기록입니다. KPI의 입출항 건수도 같은 신고 데이터에서 나오므로, 시각까지 같은 출처를 써야 통계와 화면이 어긋나지 않습니다. 모든 선박에 있는 값이라 \"입항 시각\"의 정의가 배마다 달라지지도 않습니다.",
-          "2순위 관제 실측: 실제 관측 시각이라 예정값보다 정확하고, 확정 신고가 아직 들어오지 않은 최근 며칠의 빈자리를 채우는 데 가장 믿을 만합니다. 다만 VTS 관제 구역 경계를 지난 시각이라 접안·항내 입항 시각과 정의가 다를 수 있고, 관제 대상 선박에만 있으며, 5~6등급처럼 느슨하게 매칭된 경우 다른 입항의 시각이 섞일 위험이 있어 1순위로 두지 않았습니다.",
-          "3순위 확정 전 신고: 나중에 바뀔 수 있는 예정 시각이라, 다른 값이 하나도 없을 때 칸을 비워 두지 않기 위한 마지막 대안입니다."
-        ]
-      },
-      {
-        "title": "미매칭 데이터 분석으로 규칙 보완",
-        "text": "규칙은 처음부터 정해진 게 아니라, 매칭되지 않은 건을 모아 원인을 찾고 하나씩 추가했습니다. fact 테이블은 setup 스크립트를 버전별로 관리하며 다음 순서로 규칙을 더했습니다.",
-        "items": [
-          "v5 관제 대상 구분: 선종 기준표로 관제가 없는 게 정상인 선박을 분리해 매칭률의 분모를 바로잡음",
-          "v8 중복 판정: 같은 입항의 중복 신고가 관제 1건을 두고 경쟁하지 않도록 대표 신고만 남김",
-          "v9 대표 시각: 출처 우선순위로 입출항 시각을 하나로 정하고 출처를 기록",
-          "v10 총톤수 확인: 같은 선박·같은 입항의 신고인지 확신하기 어려운 경우를 위해, 기존 조회 조건에 총톤수 일치 확인을 추가"
-        ],
-        "image": {
-          "src": "assets/images/projects/port-pulse/ship-timeline.png",
-          "alt": "선박 관제 타임라인과 과거 입출항 이력 화면",
-          "caption": "매칭 결과: 관제 타임라인(입항 → 출항, 구간별 소요시간)과 같은 호출부호의 과거 입출항 이력"
-        }
-      },
-      {
-        "title": "KPI·이상징후와 품질 검증",
-        "items": [
-          "직전 7일 평균 대비 증감률, 364일 전(같은 요일) 전년 동기 비교, 직전 28일 z-score |z| ≥ 3이면 이상징후",
-          "물동량이 적은 항만은 판정에서 제외, 수집 중인 오늘은 is_complete_day = false로 제외, 공휴일은 표시만 하고 판정에 반영하지 않음",
-          "적재 후 관제 매칭률·raw ↔ fact 관제 이벤트 건수·fact ↔ mart 입항 합계·mart 누락일을 모니터링 SQL로 한 번에 점검하고 결과를 실행 리포트(JSON)에 기록",
-          "모든 실행을 RUNNING → SUCCESS / PARTIAL_SUCCESS / FAILED / CANCELLED로 기록, --run-id로 실패한 실행을 같은 조건으로 재개, trigger_source로 대시보드·터미널·스케줄 실행 구분"
-        ],
-        "image": {
-          "src": "assets/images/projects/port-pulse/data-quality.webp",
-          "alt": "데이터 품질 모니터링: 입출항 신고 건수, 관제 매칭률, 레이어 간 건수 일치, 누락일, 이상징후",
-          "caption": "데이터 품질 모니터링: 관제 매칭률, raw → fact → mart 건수 일치, mart 누락일"
-        }
-      },
-      {
-        "title": "Spring Boot 백엔드",
-        "text": "Java 21 · Spring Boot 4.1. 읽기 전용 조회는 JdbcClient + record DTO로 SQL을 직접 쓰고, 도메인별 패키지(dashboard, shipcall, pipeline, monitoring, common)로 나눴습니다.",
-        "table": {
-          "head": [
-            "API",
-            "설명"
-          ],
-          "rows": [
-            [
-              "GET /api/kpi/daily?date=",
-              "항만별 일별 KPI (날짜가 없으면 가장 최근 완료일)"
-            ],
-            [
-              "GET /api/kpi/{portCode}/daily?date=",
-              "항만 1곳의 KPI + 그날 입항·출항 선박 목록"
-            ],
-            [
-              "GET /api/ships/{clsgn}/calls",
-              "선박의 과거 입출항 이력"
-            ],
-            [
-              "GET /api/ship-calls/{id}/events",
-              "항차별 관제 이벤트 타임라인"
-            ],
-            [
-              "POST /api/pipeline/runs",
-              "Python 수집 파이프라인 비동기 실행 (202)"
-            ],
-            [
-              "GET /api/pipeline/runs",
-              "실행 이력 (수집 대상 기간 기준 조회)"
-            ],
-            [
-              "GET /api/monitoring/summary",
-              "데이터 품질 요약 + 경고"
+        "title": "개발 배경 및 문제 정의",
+        "question": "왜 이 서비스를 만들었는가?",
+        "blocks": [
+          {
+            "title": "개발 목적",
+            "items": [
+              "공공데이터를 활용한 실용적인 데이터 분석 서비스 구축",
+              "데이터 수집부터 활용까지 전 과정을 직접 설계",
+              "원본 보존, 정합성 처리, 집계를 분리한 저장·조회 구조 구현",
+              "기존 데이터 서비스에 LLM을 연결해 자연어로 조회할 수 있도록 개선",
+              "데이터 품질 점검과 DB 모니터링으로 운영 중 문제를 확인할 수 있는 구조 마련"
             ]
-          ]
-        },
-        "items": [
-          "조회는 DTO, 수정은 Entity: mart·fact는 Python이 재계산하는 읽기 전용 테이블이라 JPA Entity 대신 record로 바로 받음",
-          "인덱스를 타는 조건: arrival_dt::date = ? 대신 그날 0시 이상 다음날 0시 미만 범위로 작성해 (port_code, arrival_dt) 인덱스 사용",
-          "mart와 같은 기준: 선박 목록에도 중복 신고 제외 규칙을 적용해 KPI 입항 수와 목록 건수가 일치하는지 화면에서 검증",
-          "파이프라인 실행: ProcessBuilder에 인자를 리스트로 넘겨 셸 해석을 막고 enum·형식 검증, 중복 실행은 메모리(AtomicBoolean)와 DB(RUNNING 상태) 두 겹으로 차단",
-          "품질 SQL 단일 관리: 모니터링 SQL을 Python과 같은 파일로 Java가 읽어 실행해 두 곳의 기준이 갈라지지 않음",
-          "에러 응답 통일: @RestControllerAdvice로 400 / 404 / 409(중복 실행) / 500으로 나누고, 500은 내부 정보를 숨기고 로그에만 기록"
+          },
+          {
+            "title": "해결해야 했던 문제",
+            "table": {
+              "wrap": true,
+              "head": [
+                "핵심 문제",
+                "고민한 내용"
+              ],
+              "rows": [
+                [
+                  "데이터 수집·활용",
+                  "분산된 공공데이터를 어떻게 자동으로 수집하고 분석 가능한 형태로 가공할 것인가?"
+                ],
+                [
+                  "데이터 품질",
+                  "신고·관제 매칭, 중복 신고, 미수집일을 어떻게 처리하고 계층 간 정합성을 검증할 것인가?"
+                ],
+                [
+                  "데이터 분석·접근성",
+                  "항만별 이상징후를 어떻게 판정하고, 사용자가 복잡한 조회 조건 없이 데이터를 활용하도록 할 것인가?"
+                ],
+                [
+                  "서비스 운영",
+                  "데이터베이스 상태와 데이터 품질 이상을 어떻게 감지하고 관리할 것인가?"
+                ]
+              ]
+            }
+          },
+          {
+            "title": "원본을 그대로 쓸 수 없었던 이유",
+            "text": "- 두 출처: 같은 입항을 신고와 관제가 따로 기록하는데, 둘을 잇는 공통 키가 없음\n- 원본 품질: 중복 신고, 누락, 신고 시각과 실제 시각의 차이가 섞여 있어 \"오늘 부산항에 몇 척이 들어왔나\"조차 그대로는 셀 수 없음\n- 미수집일: 데이터가 수집되지 않은 날짜를 실제 입출항 0건으로 처리하면 평균, 증감률 및 이상치 탐지 결과가 왜곡될 수 있음"
+          },
+          {
+            "title": "용어",
+            "text": "- 신고: 선박 측이 항만당국에 제출하는 입출항 신고 (예정·확정 시각)\n- 관제: VTS(해상교통관제)가 실제 선박 통과를 관측한 기록\n- 호출부호: 선박 고유 식별 부호\n- 항차: 한 번의 입항부터 출항까지\n- 데이터 계층: raw(원본 보존) → fact(정합성을 맞춘 데이터) → mart(화면용 집계)"
+          }
         ],
-        "image": {
-          "src": "assets/images/projects/port-pulse/api-endpoints.png",
-          "alt": "Swagger API 목록: pipeline, ship-call, monitoring, dashboard 컨트롤러",
-          "caption": "API 문서 (Swagger): 도메인별 컨트롤러"
-        }
+        "pageBreak": true
       },
       {
-        "title": "Airflow 정기 수집",
-        "text": "Airflow DAG(port_pulse_daily)가 하루 4회, 6시간 간격으로 같은 Python 파이프라인을 실행합니다. 매번 직전 기간을 겹쳐서 다시 수집하지만, UPSERT 기반 멱등 적재라 중복 없이 늦게 확정된 신고만 반영됩니다.",
-        "items": [
-          "스케줄 실행도 대시보드·터미널 실행과 같은 audit.pipeline_run에 기록되고, trigger_source로 실행 경로를 구분",
-          "DAG 동시 실행을 1개로 제한해 수집 시간이 길어져도 다음 실행과 겹치지 않음",
-          "실행 1회 약 1분 40초 ~ 2분 30초"
+        "title": "주요 서비스 기능",
+        "question": "어떤 결과물을 만들었는가?",
+        "grid": true,
+        "blocks": [
+          {
+            "title": "Overview: 전국 항만 운영 현황",
+            "items": [
+              "전국 일일 입출항, 이상 징후 항만 수, 관제 매칭률 요약",
+              "항만별 입출항 상위 10과 33개 항만 KPI 표"
+            ],
+            "image": {
+              "src": "assets/images/projects/port-pulse/overview-full.webp",
+              "alt": "Overview 화면: 기준일 일일 입항·출항, 이상 징후, 데이터 품질 카드와 항만별 입출항 상위 10 차트, 항만별 KPI 표"
+            }
+          },
+          {
+            "title": "항만 상세",
+            "items": [
+              "입출항 KPI, 7일 대비 증감과 z-score",
+              "시간대별 항내 선박과 선박별 관제 타임라인"
+            ],
+            "image": {
+              "src": "assets/images/projects/port-pulse/port-detail-kpi.webp",
+              "alt": "항만 상세 화면: 부산항 입출항 KPI 카드와 시간대별 항내 선박 차트"
+            }
+          },
+          {
+            "title": "기간별 통계",
+            "items": [
+              "기간·항만·집계 기준 조회와 이전 동일 기간 비교",
+              "미제공 일수와 날짜 기준 충족률 표시"
+            ],
+            "image": {
+              "src": "assets/images/projects/port-pulse/analytics.webp",
+              "alt": "기간별 통계 화면: 기간·항만·집계 기준 조회 조건, 총 입항·출항 건수, 데이터 제공 현황(조회 7일, 제공 6일, 미제공 1일, 충족률 85.71%)"
+            }
+          },
+          {
+            "title": "AI Assistant",
+            "items": [
+              "자연어로 항만 입출항 순위 질문",
+              "조회 기간을 유지한 후속 질의 (시연 영상은 10장)"
+            ],
+            "image": {
+              "src": "assets/images/projects/port-pulse/ai-chat.webp",
+              "alt": "AI Assistant 대화 화면: 입항 기준과 합계 기준 후속 질문에 대한 항만 순위 답변"
+            }
+          }
         ],
-        "image": {
-          "src": "assets/images/projects/port-pulse/airflow-runs.webp",
-          "alt": "Airflow port_pulse_daily DAG 실행 목록: 6시간 간격 예정 실행 4회 모두 성공",
-          "caption": "Airflow DAG 실행 이력: 6시간 간격 예정 실행, 모두 성공"
-        }
+        "pageBreak": true
       },
       {
-        "title": "PostgreSQL 모니터링: 운영 DB와 분리한 관측 환경 (2026.11)",
-        "text": "PostgreSQL의 운영 상태와 성능을 실시간으로 관찰하고, 장애나 이상 징후를 알림으로 받고, 향후 메이저 버전 업그레이드 전후 성능을 비교할 수 있는 기반을 만들기 위해 모니터링 환경을 구축했습니다. 모니터링은 애플리케이션과 독립적으로 운영되도록 설계했습니다.",
-        "items": [
-          "db-monitoring/ 디렉터리에 독립 Docker Compose 프로젝트로 구성해 애플리케이션·운영 DB와 배포 단위를 분리",
-          "기존 PostgreSQL과는 Docker 네트워크만 공유하고, Prometheus·Grafana 데이터는 별도 named volume에서 관리. 모니터링 스택을 재시작하거나 재구성해도 운영 DB와 DB 볼륨에는 영향 없음",
-          "postgres_exporter가 DB 통계를 메트릭으로 노출하고, Prometheus가 15초 주기로 수집·저장, Grafana가 시각화와 알림을 담당"
-        ],
-        "image": {
-          "src": "assets/images/projects/port-pulse/monitoring-architecture.svg",
-          "alt": "PostgreSQL 16에서 postgres_exporter, Prometheus, Grafana, Grafana Alerting, Gmail SMTP로 이어지는 모니터링 아키텍처. 모니터링 스택은 독립 Docker Compose 프로젝트이며 기존 DB와 네트워크만 공유",
-          "caption": "모니터링 아키텍처: 운영 DB와 분리된 db-monitoring Compose 프로젝트"
-        }
-      },
-      {
-        "title": "지표의 의미를 알고 고른 6개 패널",
-        "table": {
-          "wrap": true,
-          "head": [
-            "패널",
-            "보는 이유"
-          ],
-          "rows": [
-            [
-              "PostgreSQL Availability",
-              "exporter가 DB 접속에 성공했는지(1/0). 장애 여부를 가장 먼저 판단"
-            ],
-            [
-              "Database Connections",
-              "현재 연결 수. 연결 누수나 급증 확인"
-            ],
-            [
-              "Transaction Throughput (TPS)",
-              "commit·rollback은 누적 카운터라 rate()로 초당 처리량을 계산. rollback까지 합쳐 실제 처리량을 봄"
-            ],
-            [
-              "Database Cache Hit Ratio",
-              "디스크 대신 버퍼 캐시에서 읽은 비율. 낮아지면 메모리 부족이나 비효율 쿼리 신호"
-            ],
-            [
-              "Database Deadlocks",
-              "누적값이라 increase()로 5분 구간 증가량을 봄"
-            ],
-            [
-              "Database Size",
-              "데이터베이스 저장 용량 추세"
-            ]
-          ]
-        },
-        "image": {
-          "src": "assets/images/projects/port-pulse/grafana-dashboard.webp",
-          "alt": "Grafana 대시보드 port_pulse Monitoring: PostgreSQL Availability, Database Connections, TPS, Cache Hit Ratio, Deadlocks, Database Size 6개 패널",
-          "caption": "Grafana 대시보드 port_pulse Monitoring: 가용성, 연결 수, TPS, 캐시 적중률, Deadlock, DB 크기"
-        }
-      },
-      {
-        "title": "사용한 주요 PromQL",
-        "code": "# DB 가용성\npg_up{job=\"postgresql\"}\n\n# DB 연결 수\npg_stat_database_numbackends{datname=\"portpulse\"}\n\n# TPS\nrate(pg_stat_database_xact_commit{datname=\"portpulse\"}[5m])\n+\nrate(pg_stat_database_xact_rollback{datname=\"portpulse\"}[5m])\n\n# Deadlock\nincrease(pg_stat_database_deadlocks{datname=\"portpulse\"}[5m])\n\n# DB 크기\npg_database_size_bytes{datname=\"portpulse\"}\n\n# DB 연결 사용률 (향후 경고 규칙 기준)\n100 *\nsum(pg_stat_database_numbackends{job=\"postgresql\"})\n/\nmax(pg_settings_max_connections{job=\"postgresql\"})"
-      },
-      {
-        "title": "Grafana Alerting과 Gmail SMTP 알림",
-        "items": [
-          "Gmail SMTP 인증으로 알림 채널을 구성하고 테스트 메일 발송 성공",
-          "테스트 알림이 Firing 상태가 되고 실제 이메일로 수신되는 것까지 검증",
-          "DB 연결 사용률 쿼리는 향후 경고 규칙에 활용할 예정"
+        "title": "시스템 아키텍처",
+        "part": "설계",
+        "question": "어떤 구조로 설계했는가?",
+        "blocks": [
+          {
+            "title": "전체 시스템 구성",
+            "text": "데이터 수집·처리, 서비스 제공, 운영 모니터링의 역할을 분리하고, 역할별 Docker Compose 프로젝트로 실행 환경을 구성했습니다.\n\nPython은 해양수산부 OpenAPI 데이터의 수집·정제·매칭·적재를 담당하며, Spring Boot는 데이터 조회 REST API, 수동 ETL 실행 요청 및 AI 질의 처리를 담당합니다.\n\n정기 수집은 Airflow를 통해 수행하며, 자동·수동 파이프라인 실행 이력은 audit.pipeline_run에서 구분하여 관리합니다.",
+            "table": {
+              "wrap": true,
+              "head": [
+                "구성 요소",
+                "담당 역할"
+              ],
+              "rows": [
+                [
+                  "React",
+                  "항만 통계 시각화 및 사용자 인터페이스"
+                ],
+                [
+                  "Nginx",
+                  "정적 파일 제공, SPA 라우팅 및 REST API Reverse Proxy"
+                ],
+                [
+                  "Spring Boot",
+                  "데이터 조회, 수동 ETL 실행 요청, AI 질의 처리"
+                ],
+                [
+                  "Python",
+                  "OpenAPI 수집, 데이터 정제·매칭 및 적재"
+                ],
+                [
+                  "PostgreSQL",
+                  "계층별 데이터 저장 및 통계 집계"
+                ],
+                [
+                  "Airflow",
+                  "정기 수집 스케줄링 및 파이프라인 실행"
+                ],
+                [
+                  "Gemini API",
+                  "Function Calling 기반 자연어 질의 처리"
+                ],
+                [
+                  "postgres_exporter · Prometheus · Grafana",
+                  "DB 지표 수집, 모니터링 및 이메일 알림"
+                ]
+              ]
+            },
+            "image": {
+              "src": "assets/images/projects/port-pulse/architecture-runtime.webp",
+              "alt": "Port Pulse 런타임 아키텍처: 브라우저 → Nginx → Spring Boot → PostgreSQL 16, 별도 Airflow Compose가 Python 배치를 하루 4회 실행해 해양수산부 API 데이터를 적재, Spring Boot의 수동 실행 API, 별도 DB 모니터링 Compose가 공유 네트워크로 지표 조회, Spring Boot가 Gemini API 호출",
+              "caption": "런타임 구성: PortPulse 앱 Compose(Nginx·Spring Boot·PostgreSQL), 별도 Airflow·DB 모니터링 Compose, 외부 API 연동"
+            }
+          },
+          {
+            "title": "데이터 처리 및 서비스 요청 흐름",
+            "text": "- 자동 수집: Airflow Scheduler → Worker → Python ETL → PostgreSQL\n- 수동 수집: React → Nginx → Spring Boot → ProcessBuilder → Python ETL → PostgreSQL\n- 데이터 조회: React → Nginx → Spring Boot REST API → PostgreSQL\n- AI 질의: React → Nginx → Spring Boot → Gemini(조회 함수 선택) → Spring Boot(DB 조회) → Gemini(응답 생성) → 사용자\n\n자동·수동 수집은 동일한 ETL 소스코드와 SQL을 공유하여 데이터 처리 로직의 중복을 방지했습니다.\n\nAI 질의 시 Gemini는 조회 함수와 파라미터를 결정하며, 실제 데이터베이스 조회는 Spring Boot가 수행하도록 역할을 분리했습니다."
+          },
+          {
+            "title": "Docker 기반 빌드 및 배포",
+            "text": "Backend와 Frontend에 Multi-stage Build를 적용하여 빌드 환경과 실행 환경을 분리하고, 최종 이미지에는 빌드 결과물과 실행에 필요한 런타임 및 라이브러리를 포함했습니다.",
+            "table": {
+              "wrap": true,
+              "head": [
+                "구분",
+                "Build Stage",
+                "Runtime Stage"
+              ],
+              "rows": [
+                [
+                  "Backend",
+                  "JDK 21 + Gradle",
+                  "JRE 21 + Python 3 + 가상환경 + JAR"
+                ],
+                [
+                  "Frontend",
+                  "Node.js + Vite",
+                  "Nginx + React 정적 파일"
+                ]
+              ]
+            }
+          },
+          {
+            "text": "Nginx는 React 정적 파일 제공과 SPA 라우팅을 담당하며, /api/ 요청을 backend:8080으로 전달하는 Reverse Proxy 역할을 수행합니다.\n\nReact는 상대 경로(/api/...)를 사용하여 Backend 주소를 이미지에 고정하지 않도록 구성했습니다."
+          },
+          {
+            "title": "Compose 프로젝트 및 네트워크 구성",
+            "text": "애플리케이션, 데이터 파이프라인, 모니터링을 운영 목적에 따라 별도의 Docker Compose 프로젝트로 분리하여 구성 요소별 변경 및 재시작 범위를 최소화하도록 설계했습니다.",
+            "table": {
+              "wrap": true,
+              "head": [
+                "Compose 프로젝트",
+                "주요 구성",
+                "역할"
+              ],
+              "rows": [
+                [
+                  "port_pulse",
+                  "PostgreSQL, Spring Boot, React/Nginx",
+                  "애플리케이션 서비스"
+                ],
+                [
+                  "portpulse-db-monitoring",
+                  "postgres_exporter, Prometheus, Grafana",
+                  "DB 모니터링 및 알림"
+                ],
+                [
+                  "airflow",
+                  "Airflow 3.3.2, CeleryExecutor, Redis, Metadata DB",
+                  "6시간 주기 데이터 수집"
+                ]
+              ]
+            },
+            "image": {
+              "src": "assets/images/projects/port-pulse/deployment-v3.webp",
+              "alt": "Port Pulse Docker 배포 구성도: Docker Host(Windows / Docker Desktop) 안의 port_pulse Compose(Nginx:80, Spring Boot:8080, PostgreSQL 16:5432, /app/pipeline Bind Mount, Named Volume), postgres_exporter만 port_pulse_default 네트워크에 연결한 portpulse-db-monitoring Compose(postgres_exporter, Prometheus, Grafana), airflow_default 네트워크의 airflow Compose(Scheduler, Worker, Redis, Metadata DB, /opt/airflow/pipeline Bind Mount)가 host.docker.internal:5433으로 PostgreSQL 접근",
+              "caption": "로컬 Docker Desktop 환경에서 구축 및 검증한 역할별 Compose 배포 구성"
+            }
+          },
+          {
+            "text": "애플리케이션 내부에서는 컨테이너 IP 대신 서비스명을 사용하며, 프로젝트 간 통신은 공유 Docker Network와 호스트 공개 포트를 구분하여 구성했습니다.",
+            "table": {
+              "wrap": true,
+              "head": [
+                "통신 대상",
+                "연결 방식"
+              ],
+              "rows": [
+                [
+                  "Nginx → Spring Boot",
+                  "Docker Network (backend:8080)"
+                ],
+                [
+                  "Spring Boot → PostgreSQL",
+                  "Docker Network (postgres:5432)"
+                ],
+                [
+                  "postgres_exporter → PostgreSQL",
+                  "port_pulse_default 네트워크 공유"
+                ],
+                [
+                  "Airflow Worker → PostgreSQL",
+                  "호스트 공개 포트 (host.docker.internal:5433)"
+                ]
+              ]
+            }
+          },
+          {
+            "title": "환경설정 및 데이터 영속성",
+            "text": "애플리케이션 이미지와 환경별 설정을 분리하고, 소스코드 공유 및 데이터 영속성을 고려하여 실행 환경을 구성했습니다.",
+            "table": {
+              "wrap": true,
+              "head": [
+                "구분",
+                "적용 방식",
+                "설계 목적"
+              ],
+              "rows": [
+                [
+                  "외부 환경설정",
+                  ".env, environment, env_file",
+                  "이미지와 환경별 설정·인증정보 분리"
+                ],
+                [
+                  "빌드 대상 관리",
+                  ".dockerignore",
+                  "민감정보 및 불필요한 파일 제외"
+                ],
+                [
+                  "Python ETL 및 SQL",
+                  "Bind Mount",
+                  "Backend와 Airflow 간 동일 소스코드 공유"
+                ],
+                [
+                  "데이터 영속성",
+                  "Named Volume",
+                  "컨테이너 재생성 시 데이터 유지"
+                ]
+              ]
+            }
+          },
+          {
+            "text": "Backend(/app/pipeline)와 Airflow(/opt/airflow/pipeline)는 호스트의 동일한 pipeline/ 디렉터리를 공유하며, PostgreSQL 데이터는 Named Volume을 통해 관리합니다."
+          },
+          {
+            "title": "운영 검증 및 개선 방향",
+            "text": "■ 운영 검증 및 백업\n- PostgreSQL 중단 시 연결 장애 감지 및 실제 이메일 알림 수신 확인\n- 애플리케이션·Airflow·모니터링 이미지 TAR 백업\n- Port Pulse PostgreSQL 덤프 확보"
+          },
+          {
+            "text": "■ 현재 구조의 한계 및 개선 방향",
+            "table": {
+              "wrap": true,
+              "head": [
+                "현재 구조",
+                "개선 방향"
+              ],
+              "rows": [
+                [
+                  "Spring Boot의 ProcessBuilder 기반 수동 ETL 실행",
+                  "Airflow REST API 기반 실행 일원화"
+                ],
+                [
+                  "Backend 이미지에 Python 런타임 포함",
+                  "Backend와 ETL 실행 환경 분리"
+                ],
+                [
+                  "Airflow의 호스트 공개 포트 경유 DB 접근",
+                  "Docker 내부 네트워크 기반 통신으로 전환"
+                ],
+                [
+                  "이미지 및 DB 백업 확보",
+                  "신규 환경에서 전체 서비스 복원 검증"
+                ]
+              ]
+            }
+          }
         ]
       },
       {
-        "title": "메이저 업그레이드 대비 관측 기반",
-        "items": [
-          "업그레이드 전에 TPS, 캐시 적중률, 연결 수 같은 기준값을 쌓아두고, 업그레이드 후 같은 패널로 전후를 비교할 수 있게 함"
+        "title": "데이터베이스 설계",
+        "question": "데이터를 어떤 구조로 저장하고 관리하는가?",
+        "blocks": [
+          {
+            "title": "데이터 추적성과 분석 효율성을 고려한 계층별 데이터 모델링",
+            "text": "PostgreSQL에 19개 테이블을 두고, 데이터의 역할에 따라 audit · raw · master · fact · mart 5개 스키마로 나눴습니다.",
+            "stats": [
+              {
+                "value": "PostgreSQL 16",
+                "label": "Database"
+              },
+              {
+                "value": "5",
+                "label": "Schemas"
+              },
+              {
+                "value": "19",
+                "label": "Tables"
+              }
+            ],
+            "image": {
+              "src": "assets/images/projects/port-pulse/db-model.svg",
+              "alt": "Port Pulse 데이터베이스 구조: audit 2, raw 6, fact 2, mart 1, master 8개 테이블과 스키마 간 관계",
+              "caption": "DB 구조 (테이블 단위 개념도): 실선은 물리적 FK 제약, 점선은 논리적 참조·데이터 가공 관계",
+              "full": true
+            }
+          },
+          {
+            "title": "스키마 구성",
+            "table": {
+              "wrap": true,
+              "head": [
+                "스키마",
+                "테이블",
+                "역할"
+              ],
+              "rows": [
+                [
+                  "audit",
+                  "2",
+                  "파이프라인 실행 상태, API 요청 결과와 오류 이력"
+                ],
+                [
+                  "raw",
+                  "6",
+                  "원천 데이터 보존, 입출항 신고·상세 신고의 변경 전후 Payload 이력"
+                ],
+                [
+                  "master",
+                  "8",
+                  "항만 코드 매핑, 선종, 관제 이벤트 유형, 공휴일 기준정보"
+                ],
+                [
+                  "fact",
+                  "2",
+                  "신고·관제 통합, 대표 입출항 시각, 체류 시간, 중복 신고 식별"
+                ],
+                [
+                  "mart",
+                  "1",
+                  "항만별 일일 KPI, 증감률, 전년 동일 요일 비교, Z-score 이상징후"
+                ]
+              ]
+            }
+          },
+          {
+            "title": "주요 설계 전략",
+            "table": {
+              "wrap": true,
+              "head": [
+                "설계 전략",
+                "내용"
+              ],
+              "rows": [
+                [
+                  "Schema Separation",
+                  "데이터 역할에 따른 5개 스키마, 19개 테이블 구성"
+                ],
+                [
+                  "Data Lineage",
+                  "API 요청부터 원천 데이터, 정제 데이터까지 추적성 확보"
+                ],
+                [
+                  "Change History",
+                  "원천 신고 데이터의 변경 전후 이력 관리"
+                ],
+                [
+                  "Idempotency",
+                  "UPSERT 기반으로 반복 수집 시 중복 적재 방지"
+                ],
+                [
+                  "Data Integrity",
+                  "신고·관제 데이터 매칭과 중복 신고 식별"
+                ],
+                [
+                  "Pre-aggregation",
+                  "MART 사전 집계로 서비스 조회 효율 확보"
+                ],
+                [
+                  "Anomaly Detection",
+                  "Z-score 기반 항만별 입출항 이상징후 판정"
+                ]
+              ]
+            }
+          },
+          {
+            "title": "테이블 단위 (Grain)",
+            "table": {
+              "head": [
+                "핵심 테이블",
+                "Grain"
+              ],
+              "rows": [
+                [
+                  "fact.fact_ship_call",
+                  "원천 입출항 신고 1건당 1행"
+                ],
+                [
+                  "fact.fact_control_event",
+                  "관제 이벤트 1건당 1행"
+                ],
+                [
+                  "mart.port_daily_kpi",
+                  "항만 × 날짜당 1행"
+                ]
+              ]
+            }
+          }
         ]
       },
       {
-        "title": "트러블슈팅",
-        "table": {
-          "wrap": true,
-          "head": [
-            "문제",
-            "원인",
-            "해결"
-          ],
-          "rows": [
-            [
-              "다음 입항이 대부분 NULL로 나와 출항 누락 항차를 판단할 수 없음",
-              "LEAD()는 WHERE로 걸러진 행 안에서만 다음 행을 찾아, 다른 항만에 입항한 기록을 보지 못함",
-              "LEFT JOIN LATERAL … LIMIT 1로 같은 선박의 다음 입항을 전체에서 찾고 (clsgn, arrival_dt) 인덱스 추가 → \"출항 미확인\" 항차를 구분"
+        "title": "데이터 파이프라인",
+        "question": "데이터를 어떻게 수집하고 정제하는가?",
+        "blocks": [
+          {
+            "title": "Airflow 정기 수집",
+            "text": "Airflow DAG(port_pulse_daily)가 하루 4회, 6시간 간격으로 같은 Python 파이프라인을 실행합니다. 매번 직전 기간을 겹쳐서 다시 수집하지만, UPSERT 기반 멱등 적재라 중복 없이 늦게 확정된 신고만 반영됩니다.",
+            "items": [
+              "스케줄 실행도 대시보드·터미널 실행과 같은 audit.pipeline_run에 기록되고, trigger_source로 실행 경로를 구분",
+              "DAG 동시 실행을 1개로 제한해 수집 시간이 길어져도 다음 실행과 겹치지 않음",
+              "실행 1회 약 1분 40초 ~ 2분 30초"
             ],
-            [
-              "수집은 성공했는데 실행 이력이 FAILED로 기록됨",
-              "성공 기록 이후의 리포트 저장 단계에서 난 예외를 공통 예외 처리가 잡아, 이미 기록된 SUCCESS를 FAILED로 덮어씀",
-              "호출 인자 오류를 고치고, 상태 기록 이후 단계의 실패가 실행 결과를 바꾸지 않도록 흐름 정리"
+            "image": {
+              "src": "assets/images/projects/port-pulse/airflow-runs.webp",
+              "alt": "Airflow port_pulse_daily DAG 실행 목록: 6시간 간격 예정 실행 4회 모두 성공",
+              "caption": "Airflow DAG 실행 이력: 6시간 간격 예정 실행, 모두 성공"
+            }
+          },
+          {
+            "title": "데이터 처리 규칙 한눈에 보기",
+            "text": "원본을 그대로 쓰지 않고, 아래 규칙으로 \"믿을 수 있는 입출항 1건\"을 만든 뒤 집계합니다. 각 규칙의 자세한 근거는 아래 펼쳐 보기에 있습니다.",
+            "table": {
+              "wrap": true,
+              "head": [
+                "단계",
+                "하는 일",
+                "결과"
+              ],
+              "rows": [
+                [
+                  "매칭",
+                  "공통 키가 없는 신고와 관제를 호출부호·입항 횟수·항만·시각으로, 엄격한 조건부터 6단계로 1:1 연결",
+                  "매칭률 77.1% → 96.2% (2026.10 분석)"
+                ],
+                [
+                  "중복 판정",
+                  "같은 배가 같은 시간대에 겹쳐 신고한 건을 묶고 대표 1건만 집계",
+                  "중복 신고 125건 판정 (2026-12-04 기준)"
+                ],
+                [
+                  "대표 시각",
+                  "확정 신고 → 관제 실측 → 확정 전 신고 순으로 시각 하나를 정하고 출처 기록",
+                  "통계와 목록이 같은 기준"
+                ],
+                [
+                  "품질 검증",
+                  "적재 후 매칭률, 레이어 간 건수, 누락일 자동 점검",
+                  "RAW→FACT, FACT→MART 건수 일치, 누락일 0"
+                ]
+              ]
+            }
+          },
+          {
+            "title": "핵심 과제: 공통 키가 없는 신고와 관제를 1:1로 매칭",
+            "text": "신고와 관제는 같은 입항을 서로 다른 시스템이 기록한 것이라 공통 키가 없습니다. 호출부호·입항횟수·항만·시각을 단서로, 확실한 조건부터 차례로 맞춰보는 방식을 택했습니다. (매칭이 어려웠던 원인과 규칙을 보완한 과정은 12장 Case 01)"
+          },
+          {
+            "title": "매칭 규칙: 엄격한 등급부터 순서대로 적용",
+            "items": [
+              "엄격한 1등급부터 느슨한 6등급까지 차례로 시도하고, 이미 쓴 관제는 다음 단계에서 빼서 관제 1건이 신고 1건에만 붙게(1:1) 함",
+              "몇 등급으로 맞았는지 control_match_priority에 저장해, 느슨한 조건으로 맞은 건만 따로 검증 가능",
+              "선종 기준표로 control_expected를 두고, 매칭률의 분모를 관제 대상 선박으로만 잡음"
             ],
-            [
-              "7일 평균(_7d) 컬럼만 DTO에 값이 비어 있음",
-              "자동 camelCase 변환이 숫자로 끝나는 이름을 다르게 바꿔(arrivalsAvg7d → arrivals_avg7d) 컬럼을 찾지 못함",
-              "SQL 별칭으로 이름을 맞춤. 공유 SQL 파일은 그대로 두고 Java에서 한 겹 감싸 별칭 부여"
+            "table": {
+              "wrap": true,
+              "head": [
+                "등급",
+                "조건",
+                "다루는 경우"
+              ],
+              "rows": [
+                [
+                  "1",
+                  "입항횟수 일치 + 6시간 이내",
+                  "가장 확실한 경우"
+                ],
+                [
+                  "2",
+                  "같은 항구 + 입항 시각 완전 일치",
+                  "입항횟수가 없어도 시각으로 확실한 경우"
+                ],
+                [
+                  "3",
+                  "같은 권역 + 입항 시각 완전 일치",
+                  "항구 이름은 다르지만 같은 권역: 신고 위치(항만 코드)만 다른 경우"
+                ],
+                [
+                  "4",
+                  "입항횟수 다름 + 입항 시각 완전 일치",
+                  "입항횟수 값만 어긋난 경우"
+                ],
+                [
+                  "5",
+                  "입항횟수 일치 + 6시간 초과 (출항 후 관제 제외)",
+                  "같은 입항이지만 신고와 실제 시각 차이가 큰 경우"
+                ],
+                [
+                  "6",
+                  "같은 권역 + ±60분 근사",
+                  "마지막 근사 매칭"
+                ]
+              ]
+            },
+            "collapsed": true
+          },
+          {
+            "title": "등급별 누적 매칭률 (2026.10 분석 기준)",
+            "text": "관제 대상 입항 85,169건을 기준으로, 저장된 매칭 등급을 1등급부터 누적해 규칙을 하나씩 더할 때 매칭률이 얼마나 오르는지 다시 계산했습니다.",
+            "table": {
+              "head": [
+                "적용 범위",
+                "추가 매칭",
+                "누적 매칭률"
+              ],
+              "rows": [
+                [
+                  "1등급만",
+                  "65,681",
+                  "77.1%"
+                ],
+                [
+                  "~ 2등급",
+                  "+15,005",
+                  "94.7%"
+                ],
+                [
+                  "~ 3등급",
+                  "+56",
+                  "94.8%"
+                ],
+                [
+                  "~ 4등급",
+                  "+29",
+                  "94.8%"
+                ],
+                [
+                  "~ 5등급",
+                  "+1,076",
+                  "96.1%"
+                ],
+                [
+                  "~ 6등급",
+                  "+98",
+                  "96.2%"
+                ],
+                [
+                  "미매칭",
+                  "3,224",
+                  "-"
+                ]
+              ]
+            },
+            "items": [
+              "엄격한 규칙(1등급)만 쓰면 관제 대상의 22.9%를 놓침",
+              "가장 큰 효과는 2등급(같은 항구 + 시각)으로, 입항횟수 없이 1.5만 건(+17.6%p)을 더 매칭",
+              "3·4등급은 합쳐 85건(+0.1%p)으로 드문 경우만 처리. 느슨한 규칙일수록 오매칭 위험이 있어 기여 대비 유지 여부를 검토할 대상",
+              "최종 매칭률 96.2%, 남은 미매칭 3,224건(3.8%)은 모니터링 API에서 추적"
+            ],
+            "collapsed": true
+          },
+          {
+            "title": "중복 신고 판정: 호출부호·입항 시각·체류 기간 기준",
+            "items": [
+              "같은 호출부호 + 입항 시각 60분 이내 + 머문 기간이 겹치는 신고를 중복 의심 그룹으로 묶음. 같은 배가 동시에 두 곳에 머물 수 없으므로 항구는 보지 않음",
+              "앞선 신고의 출항이 뒤 신고의 입항보다 이르면 연속 입항으로 보고 중복에서 제외 (예: 12:20 입항 → 12:47 출항 → 13:20 재입항)",
+              "출항 시각은 신고의 출항을 쓰고, 없으면 매칭된 관제의 출항을 사용. 출항 정보가 없으면 기간이 겹치는 것으로 간주",
+              "그룹 안 대표는 관제 매칭 등급이 높은 순 → raw_id가 큰 순으로 1건을 고르고, 집계에는 대표만 사용"
+            ],
+            "collapsed": true
+          },
+          {
+            "title": "대표 시각: 확정 신고 → 관제 실측 → 확정 전 신고",
+            "text": "어느 값을 썼는지는 arrival_source / departure_source에 남깁니다. 순서를 이렇게 정한 이유는 다음과 같습니다.",
+            "items": [
+              "1순위 확정 신고: 항만당국이 확정한 공식 기록입니다. KPI의 입출항 건수도 같은 신고 데이터에서 나오므로, 시각까지 같은 출처를 써야 통계와 화면이 어긋나지 않습니다. 모든 선박에 있는 값이라 \"입항 시각\"의 정의가 배마다 달라지지도 않습니다.",
+              "2순위 관제 실측: 실제 관측 시각이라 예정값보다 정확하고, 확정 신고가 아직 들어오지 않은 최근 며칠의 빈자리를 채우는 데 가장 믿을 만합니다. 다만 VTS 관제 구역 경계를 지난 시각이라 접안·항내 입항 시각과 정의가 다를 수 있고, 관제 대상 선박에만 있으며, 5~6등급처럼 느슨하게 매칭된 경우 다른 입항의 시각이 섞일 위험이 있어 1순위로 두지 않았습니다.",
+              "3순위 확정 전 신고: 나중에 바뀔 수 있는 예정 시각이라, 다른 값이 하나도 없을 때 칸을 비워 두지 않기 위한 마지막 대안입니다."
+            ],
+            "collapsed": true
+          },
+          {
+            "title": "KPI 계산",
+            "items": [
+              "직전 7일 평균 대비 증감률과 전년 동일 요일(364일 전) 비교를 항만 × 날짜 단위로 계산",
+              "수집 중인 당일은 is_complete_day = false로 표시해 비교와 판정에서 제외 (이상징후 판정은 09장)"
             ]
-          ]
-        }
+          }
+        ]
+      },
+      {
+        "title": "백엔드 설계 및 구현",
+        "part": "구현과 운영",
+        "question": "데이터를 어떻게 서비스로 제공하는가?",
+        "blocks": [
+          {
+            "title": "Spring Boot 백엔드",
+            "text": "Java 21 · Spring Boot 4.1. 읽기 전용 조회는 JdbcClient + record DTO로 SQL을 직접 쓰고, 도메인별 패키지(dashboard, shipcall, pipeline, monitoring, common)로 나눴습니다.",
+            "table": {
+              "head": [
+                "API",
+                "설명"
+              ],
+              "rows": [
+                [
+                  "GET /api/kpi/daily?date=",
+                  "항만별 일별 KPI (날짜가 없으면 가장 최근 수집일)"
+                ],
+                [
+                  "GET /api/kpi/{portCode}/daily?date=",
+                  "항만 1곳의 KPI + 그날 입항·출항 선박 목록"
+                ],
+                [
+                  "GET /api/kpi/{portCode}/hourly",
+                  "시간대별 항내 선박 수 (매 정각 신고 기준 추정치)"
+                ],
+                [
+                  "GET /api/ships/{clsgn}/calls",
+                  "선박의 과거 입출항 이력"
+                ],
+                [
+                  "GET /api/ship-calls/{id}/events",
+                  "항차별 관제 이벤트 타임라인"
+                ],
+                [
+                  "GET /api/analytics/period",
+                  "기간별 통계 (기간·항만·집계 기준 동적 조회, 데이터 제공 현황)"
+                ],
+                [
+                  "GET /api/analytics/ranking",
+                  "기간 내 항만별 순위"
+                ],
+                [
+                  "POST /api/pipeline/runs",
+                  "Python 수집 파이프라인 비동기 실행 (202)"
+                ],
+                [
+                  "GET /api/pipeline/runs",
+                  "실행 이력 (수집 대상 기간 기준 조회)"
+                ],
+                [
+                  "GET /api/monitoring/summary",
+                  "데이터 품질 요약 + 경고"
+                ],
+                [
+                  "POST /api/ai/chat",
+                  "AI Agent 대화 (세션 기반 연속 질의)"
+                ]
+              ]
+            },
+            "items": [
+              "조회는 DTO, 수정은 Entity: mart·fact는 Python이 재계산하는 읽기 전용 테이블이라 JPA Entity 대신 record로 바로 받음",
+              "인덱스를 타는 조건: arrival_dt::date = ? 대신 그날 0시 이상 다음날 0시 미만 범위로 작성해 (port_code, arrival_dt) 인덱스 사용",
+              "mart와 같은 기준: 선박 목록에도 중복 신고 제외 규칙을 적용해 KPI 입항 수와 목록 건수가 일치하는지 화면에서 검증",
+              "파이프라인 실행: ProcessBuilder에 인자를 리스트로 넘겨 셸 해석을 막고 enum·형식 검증, 중복 실행은 메모리(AtomicBoolean)와 DB(RUNNING 상태) 두 겹으로 차단",
+              "품질 SQL 단일 관리: 모니터링 SQL을 Python과 같은 파일로 Java가 읽어 실행해 두 곳의 기준이 갈라지지 않음",
+              "에러 응답 통일: @RestControllerAdvice로 400 / 404 / 409(중복 실행) / 500으로 나누고, 500은 내부 정보를 숨기고 로그에만 기록"
+            ],
+            "image": {
+              "src": "assets/images/projects/port-pulse/api-endpoints-2col.webp",
+              "alt": "Swagger API 목록을 두 열로 배치: 왼쪽 pipeline, ai, ship-call, monitoring 컨트롤러, 오른쪽 dashboard, analytics 컨트롤러",
+              "caption": "API 문서 (Swagger): 도메인별 컨트롤러 6개"
+            }
+          }
+        ]
+      },
+      {
+        "title": "이상징후 탐지 로직",
+        "question": "평소와 다른 변동을 어떻게 판정하는가?",
+        "blocks": [
+          {
+            "title": "직전 28일 기준 Z-score 판정",
+            "text": "■ 문제 상황\n단순 입출항 건수와 증감률만으로는 항만별 운영 특성과 평소 대비 비정상적인 변동을 파악하기 어렵고, 데이터 미수집으로 생긴 공백이 이상징후로 잘못 판단될 수 있었습니다.\n\n■ 판정 방식\nZ = (당일 건수 − 직전 28일 평균) ÷ 직전 28일 표준편차, |Z| ≥ 3.0이면 급증 또는 급감으로 판정합니다.\n판정 결과와 사유(anomaly_reason)는 MART에 저장해 대시보드에서 확인합니다. 지금까지의 수집 기간에는 임계값을 넘어 판정된 사례가 없습니다.",
+            "table": {
+              "wrap": true,
+              "head": [
+                "설정 항목",
+                "적용 기준"
+              ],
+              "rows": [
+                [
+                  "분석 대상",
+                  "항만별 일일 입항·출항 건수"
+                ],
+                [
+                  "기준선",
+                  "당일을 제외한 직전 28일"
+                ],
+                [
+                  "분석 방식",
+                  "이동평균, 표준편차, Z-score (PostgreSQL Window Function)"
+                ],
+                [
+                  "임계값",
+                  "Z-score 절댓값 3.0 이상"
+                ],
+                [
+                  "최소 이력",
+                  "14일 이상"
+                ],
+                [
+                  "최소 물량",
+                  "28일 평균 3건 이상 또는 당일 10건 이상"
+                ],
+                [
+                  "당일 수집 중 데이터",
+                  "판정 제외"
+                ],
+                [
+                  "미수집일",
+                  "기준선 계산에서 제외 (전국 입항량이 일별 중앙값의 20% 미만인 날)"
+                ],
+                [
+                  "중복 신고",
+                  "집계 제외"
+                ]
+              ]
+            }
+          },
+          {
+            "title": "오탐 방지",
+            "items": [
+              "항만별 기준선으로 대형·소형 항만의 서로 다른 입출항 규모 반영",
+              "수집 이력 14일 미만이거나 물량이 적은 경우 판정 제외",
+              "표준편차가 0이면 평균과 다른 값을 추가 조건에 따라 판정",
+              "공휴일은 통계에서 보정하지 않고, 판정 사유에 이름만 표시해 사용자 판단을 도움"
+            ]
+          },
+          {
+            "title": "예시로 보는 판정 (설명용 가상 수치)",
+            "collapsed": true,
+            "text": "직전 28일 평균 입항 100건, 표준편차 20건인 항만을 가정한 설명용 예시입니다. 실제 데이터가 아니며, 추가 판정 조건을 모두 충족한다고 가정합니다.",
+            "table": {
+              "head": [
+                "당일 입항",
+                "Z-score",
+                "판정"
+              ],
+              "rows": [
+                [
+                  "170건",
+                  "3.5",
+                  "입항 급증"
+                ],
+                [
+                  "120건",
+                  "1.0",
+                  "정상"
+                ],
+                [
+                  "100건",
+                  "0.0",
+                  "정상"
+                ],
+                [
+                  "80건",
+                  "-1.0",
+                  "정상"
+                ],
+                [
+                  "30건",
+                  "-3.5",
+                  "입항 급감"
+                ]
+              ]
+            }
+          },
+          {
+            "title": "MART 저장 구조와 Partial Index",
+            "collapsed": true,
+            "text": "판정에 쓴 통계값과 결과를 mart.port_daily_kpi에 함께 저장하고, 이상징후 행만 빠르게 조회하도록 Partial Index를 만들었습니다.",
+            "code": "CREATE INDEX IF NOT EXISTS ix_port_daily_kpi_anomaly\nON mart.port_daily_kpi (kpi_date)\nWHERE is_anomaly;",
+            "table": {
+              "head": [
+                "컬럼",
+                "설명"
+              ],
+              "rows": [
+                [
+                  "history_days",
+                  "분석에 사용된 과거 일수"
+                ],
+                [
+                  "arrivals_mean_28d",
+                  "28일 평균 입항 건수"
+                ],
+                [
+                  "arrivals_sd_28d",
+                  "입항 건수 표준편차"
+                ],
+                [
+                  "arrivals_zscore",
+                  "입항 Z-score"
+                ],
+                [
+                  "departures_mean_28d",
+                  "28일 평균 출항 건수"
+                ],
+                [
+                  "departures_sd_28d",
+                  "출항 건수 표준편차"
+                ],
+                [
+                  "departures_zscore",
+                  "출항 Z-score"
+                ],
+                [
+                  "is_complete_day",
+                  "수집 완료 일자 여부"
+                ],
+                [
+                  "is_anomaly",
+                  "이상징후 여부"
+                ],
+                [
+                  "anomaly_reason",
+                  "이상징후 판정 사유"
+                ]
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "title": "AI Agent 구현",
+        "question": "LLM을 기존 서비스와 어떻게 결합했는가?",
+        "blocks": [
+          {
+            "title": "Gemini Function Calling 기반 AI Assistant",
+            "items": [
+              "자연어 질문을 Gemini Function Calling으로 기존 항만 순위 조회 기능에 연결 (가장 최근 수집일 기준 최근 N일, 입항·출항·합계 기준. 날짜 지정·항만별 조회는 확장 예정)",
+              "실제 조회 결과로만 답하도록 시스템 지침 적용",
+              "UUID 세션과 대화 이력으로 연속 질의 지원 (서버 메모리 기반이라 재시작 시 초기화, 개선 과정은 12장 Case 03)"
+            ],
+            "image": {
+              "src": "assets/images/projects/port-pulse/ai-chat.mp4",
+              "alt": "AI Assistant 연속 질의 시연: 최근 7일 출항 순위, 입항 기준, 합계 기준으로 이어지는 3턴 대화",
+              "caption": "연속 질의 3턴: 조회 기간(2026-11-28 ~ 12-04)을 유지한 채 출항 → 입항 → 합계로 기준만 변경. 답변 수치는 기간별 통계 화면의 집계와 일치"
+            }
+          }
+        ]
+      },
+      {
+        "title": "시스템 운영 및 모니터링",
+        "question": "운영 상태를 어떻게 확인하고 대응하는가?",
+        "blocks": [
+          {
+            "title": "데이터 품질 점검과 실행 이력",
+            "items": [
+              "적재 후 관제 매칭률·raw ↔ fact 관제 이벤트 건수·fact ↔ mart 입항 합계·mart 누락일을 모니터링 SQL로 한 번에 점검하고 결과를 실행 리포트(JSON)에 기록",
+              "집계 정합성: FACT에 존재하는 입항 날짜가 MART에 정상적으로 반영되었는지 확인하고, 계층 간 입항 집계 건수를 비교하여 데이터 누락 여부를 점검",
+              "모든 실행을 RUNNING → SUCCESS / PARTIAL_SUCCESS / FAILED / CANCELLED로 기록, --run-id로 실패한 실행을 같은 조건으로 재개, trigger_source로 대시보드·터미널·스케줄 실행 구분"
+            ],
+            "image": {
+              "src": "assets/images/projects/port-pulse/data-quality-v2.webp",
+              "alt": "시스템 모니터링 화면의 데이터 품질 모니터링: 입출항 신고, 관제 매칭률, RAW→FACT, FACT→MART, MART 누락일, 최근 14일 이상 징후",
+              "caption": "데이터 품질 모니터링 (2026-12-04 기준): 관제 매칭률, RAW → FACT → MART 건수 일치, MART 누락일"
+            }
+          },
+          {
+            "title": "PostgreSQL 모니터링: 운영 DB와 분리한 관측 환경",
+            "text": "PostgreSQL의 운영 상태와 성능을 실시간으로 관찰하고, 장애나 이상 징후를 알림으로 받고, 향후 메이저 버전 업그레이드 전후 성능을 비교할 수 있는 기반을 만들기 위해 모니터링 환경을 구축했습니다. 모니터링은 애플리케이션과 독립적으로 운영되도록 설계했습니다.",
+            "items": [
+              "db-monitoring/ 디렉터리에 독립 Docker Compose 프로젝트로 구성해 애플리케이션·운영 DB와 배포 단위를 분리",
+              "기존 PostgreSQL과는 Docker 네트워크만 공유하고, Prometheus·Grafana 데이터는 별도 named volume에서 관리. 모니터링 스택을 재시작하거나 재구성해도 운영 DB와 DB 볼륨에는 영향 없음",
+              "postgres_exporter가 DB 통계를 메트릭으로 노출하고, Prometheus가 15초 주기로 수집·저장, Grafana가 시각화와 알림을 담당"
+            ],
+            "image": {
+              "src": "assets/images/projects/port-pulse/monitoring-architecture-v2.svg",
+              "alt": "PostgreSQL 16에서 postgres_exporter, Prometheus, Grafana, Gmail SMTP로 이어지는 모니터링 구조. 독립 Compose 프로젝트로 운영 DB와 네트워크만 공유",
+              "caption": "모니터링 아키텍처: 운영 DB와 분리된 db-monitoring Compose 프로젝트"
+            }
+          },
+          {
+            "title": "지표의 의미를 알고 고른 6개 패널",
+            "table": {
+              "wrap": true,
+              "head": [
+                "패널",
+                "보는 이유"
+              ],
+              "rows": [
+                [
+                  "PostgreSQL Availability",
+                  "exporter가 DB 접속에 성공했는지(1/0). 장애 여부를 가장 먼저 판단"
+                ],
+                [
+                  "Database Connections",
+                  "현재 연결 수. 연결 누수나 급증 확인"
+                ],
+                [
+                  "Transaction Throughput (TPS)",
+                  "commit·rollback은 누적 카운터라 rate()로 초당 처리량을 계산. rollback까지 합쳐 실제 처리량을 봄"
+                ],
+                [
+                  "Database Cache Hit Ratio",
+                  "디스크 대신 버퍼 캐시에서 읽은 비율. 낮아지면 메모리 부족이나 비효율 쿼리 신호"
+                ],
+                [
+                  "Database Deadlocks",
+                  "누적값이라 increase()로 5분 구간 증가량을 봄"
+                ],
+                [
+                  "Database Size",
+                  "데이터베이스 저장 용량 추세"
+                ]
+              ]
+            },
+            "image": {
+              "src": "assets/images/projects/port-pulse/grafana-dashboard.webp",
+              "alt": "Grafana 대시보드 port_pulse Monitoring: PostgreSQL Availability, Database Connections, TPS, Cache Hit Ratio, Deadlocks, Database Size 6개 패널",
+              "caption": "Grafana 대시보드 port_pulse Monitoring: 가용성, 연결 수, TPS, 캐시 적중률, Deadlock, DB 크기"
+            },
+            "collapsed": true
+          },
+          {
+            "title": "사용한 주요 PromQL",
+            "code": "# DB 가용성\npg_up{job=\"postgresql\"}\n\n# DB 연결 수\npg_stat_database_numbackends{datname=\"portpulse\"}\n\n# TPS\nrate(pg_stat_database_xact_commit{datname=\"portpulse\"}[5m])\n+\nrate(pg_stat_database_xact_rollback{datname=\"portpulse\"}[5m])\n\n# Deadlock\nincrease(pg_stat_database_deadlocks{datname=\"portpulse\"}[5m])\n\n# DB 크기\npg_database_size_bytes{datname=\"portpulse\"}\n\n# DB 연결 사용률 (향후 경고 규칙 기준)\n100 *\nsum(pg_stat_database_numbackends{job=\"postgresql\"})\n/\nmax(pg_settings_max_connections{job=\"postgresql\"})",
+            "collapsed": true
+          },
+          {
+            "title": "Grafana Alerting과 Gmail SMTP 알림",
+            "items": [
+              "Gmail SMTP 인증으로 알림 채널을 구성하고 테스트 메일 발송 성공",
+              "테스트 알림이 Firing 상태가 되고 실제 이메일로 수신되는 것까지 검증",
+              "테스트 이후 PostgreSQL을 중단해 연결 장애가 감지되고 실제 이메일 알림이 수신되는 것을 확인",
+              "DB 연결 사용률 쿼리는 향후 경고 규칙에 활용할 예정"
+            ],
+            "collapsed": true
+          },
+          {
+            "title": "메이저 업그레이드 대비 관측 기반",
+            "items": [
+              "업그레이드 전에 TPS, 캐시 적중률, 연결 수 같은 기준값을 쌓아두고, 업그레이드 후 같은 패널로 전후를 비교할 수 있게 함"
+            ],
+            "collapsed": true
+          }
+        ]
+      },
+      {
+        "title": "Troubleshooting",
+        "part": "문제 해결과 개선",
+        "question": "개발 과정에서 어떤 문제를 해결했는가?",
+        "blocks": [
+          {
+            "title": "Case 01. 신고·관제 매칭률 개선과 중복 신고 처리",
+            "text": "■ 문제 상황 및 원인\n가장 엄격한 1등급 매칭 규칙만으로는 관제 대상 입항의 22.9%가 매칭되지 않았으며, 중복 신고가 동일한 관제 데이터를 두고 경쟁하는 문제가 발생했습니다.\n- 신고·예정 시각과 실제 관제 시각의 차이\n- 신고와 관제 간 입항횟수 불일치\n- 항만 코드와 VTS 구역의 대응 관계 차이\n- 선종별 관제 대상 여부 및 중복 신고\n\n■ 개선 과정\n미매칭 데이터를 분석하고 FACT setup 스크립트를 버전별로 관리하며 매칭 규칙을 개선했습니다.",
+            "table": {
+              "wrap": true,
+              "head": [
+                "버전",
+                "주요 개선 사항"
+              ],
+              "rows": [
+                [
+                  "v5",
+                  "선종별 관제 대상 구분 및 매칭률 산정 기준 개선"
+                ],
+                [
+                  "v8",
+                  "중복 신고 판정 및 대표 신고 선정"
+                ],
+                [
+                  "v9",
+                  "출처 우선순위 기반 대표 입출항 시각 선정"
+                ],
+                [
+                  "v10",
+                  "동일 선박·입항 판별을 위한 총톤수 일치 조건 추가"
+                ]
+              ]
+            }
+          },
+          {
+            "text": "최종 6단계 매칭 규칙은 데이터 파이프라인 설계 영역(07장)에 정리했습니다.\n\n■ 검증 결과\n- 관제 대상 입항 85,169건 기준 매칭률 77.1% → 96.2% (+19.1%p, 2026.10 분석)\n- 중복 신고 125건 판정\n- FACT → MART 입항 집계 92,078건 일치"
+          },
+          {
+            "title": "Case 02. 데이터 미수집 기간에 따른 통계 왜곡 방지",
+            "text": "■ 문제 상황 및 원인\n데이터가 존재하는 날짜만 조회 결과에 포함되어, 미수집 구간이 차트에서 연속된 데이터처럼 표현되었습니다. 또한 미수집일을 0건으로 처리할 경우 통계가 왜곡될 수 있었습니다.\n\n■ 해결 방법\n- 전체 조회 기간을 기준으로 결과를 구성하고, 미수집일은 NULL로 반환\n- 조회 일수, 제공 일수, 미제공 일수 및 데이터 제공률 표시\n- 이전 동일 기간 비교 시 양쪽 관측 일수와 해석 주의 안내 제공\n\n■ 검증 결과\n2026-11-05 ~ 12-04 조회 시 미수집 구간이 공백으로 표시되며, 이전 동일 기간 비교에서 현재 6/30일, 이전 5/30일의 관측 일수를 함께 제공하는 것을 확인했습니다.",
+            "image": {
+              "src": "assets/images/projects/port-pulse/analytics-missing.webp",
+              "alt": "날짜별 입출항 추이 차트: 2026-11-05부터 12-04까지 조회 시 11-28 이전 미수집 구간이 공백으로 표시",
+              "caption": "미수집 구간과 실제 0건 데이터 구분"
+            }
+          },
+          {
+            "image": {
+              "src": "assets/images/projects/port-pulse/analytics-compare.webp",
+              "alt": "이전 동일 기간 대비 카드: 현재 6/30일, 이전 5/30일 관측 안내와 입항·출항·전체 증감률",
+              "caption": "비교 대상 기간의 관측 일수 및 해석 주의 안내"
+            }
+          },
+          {
+            "title": "Case 03. LLM 연속 질의의 컨텍스트 유지",
+            "text": "■ 문제 상황 및 원인\n연속 질의에서 LLM이 사용자가 변경하려는 조건과 유지해야 하는 조건을 일관되게 구분하지 못하거나, 실제 집계 결과와 다른 해석을 생성하는 문제가 발생했습니다.\n\n■ 해결 방법\n- UUID 및 ConcurrentHashMap 기반 대화 세션 관리\n- Gemini API 요청 시 이전 대화 이력 전달\n- Function Calling과 최종 응답 생성 단계에 공통 System Instruction 적용\n- React sessionStorage 기반 브라우저 대화 세션 연동\n\nSystem Instruction에 기존 조회 조건 유지 및 실제 조회 데이터 기반 응답 규칙을 명시했습니다.\n\n■ 개선 결과 및 한계\n- 동일 세션 내 연속 질의 처리 구현\n- 후속 질의의 기존 조회 기간 및 집계 기준 유지 확인\n- 테스트 시나리오에서 잘못된 데이터 해석 개선\n\n다만 LLM의 비결정적 특성으로 일부 후속 질의의 조건 유지가 불안정할 수 있으며, Structured Context 기반 개선 설계는 별도의 기술 문서에서 관리합니다."
+          }
+        ]
+      },
+      {
+        "title": "AI-Assisted Engineering",
+        "question": "AI를 활용하여 소프트웨어 품질을 어떻게 개선했는가?",
+        "blocks": [
+          {
+            "title": "AI 활용 목적 및 작업 범위",
+            "text": "기능 구현 이후 정상 동작뿐 아니라 동시 실행, 부분 실패, 데이터 일관성 등 잠재적인 위험을 점검하기 위해 Codex를 활용한 코드 리뷰 및 리팩터링을 진행했습니다.\n\n기존 코드 분석, 문제점 식별, 테스트 코드 작성 및 개선 코드 반영을 요청하여 다음 사항을 개선했습니다.\n\n- 개발자: 코드 품질 검토 및 테스트 기반 개선 작업 요청\n- Codex: 코드 분석, 문제점 식별, 테스트 작성, 코드 수정 및 테스트 실행"
+          },
+          {
+            "title": "코드 리뷰를 통한 실행 안정성 개선",
+            "table": {
+              "wrap": true,
+              "head": [
+                "검토 영역",
+                "확인된 위험",
+                "반영한 개선"
+              ],
+              "rows": [
+                [
+                  "동시성 제어",
+                  "자동·수동 ETL 중복 실행",
+                  "PostgreSQL Session Advisory Lock 적용"
+                ],
+                [
+                  "트랜잭션",
+                  "FACT·MART 부분 반영",
+                  "세 변환 단계의 트랜잭션 통합"
+                ],
+                [
+                  "실패 상태 전달",
+                  "ETL 실패 시 정상 종료 가능성",
+                  "비정상 종료 코드 반환"
+                ],
+                [
+                  "날짜 기본값",
+                  "날짜 생략 요청의 오류 가능성",
+                  "기본 날짜 처리 보완"
+                ]
+              ]
+            }
+          },
+          {
+            "title": "테스트 및 검증 결과",
+            "text": "- 코드 개선 4건 반영\n- Python 테스트 3건, Java 테스트 3건 통과\n- PostgreSQL 16 환경에서 동시 실행 차단 및 트랜잭션 롤백 검증\n- 실패 이후 재실행 시 데이터 정상 반영 확인\n\n※ 실제 Airflow 환경에서의 실패 인식 및 자동 재시도 동작은 추가 통합 검증 대상으로 남아 있습니다."
+          }
+        ]
+      },
+      {
+        "title": "서비스 고도화 및 확장 계획",
+        "question": "앞으로 어떻게 발전시킬 것인가?",
+        "blocks": [
+          {
+            "text": "현재 서비스의 AI 질의 처리 구조를 기반으로 사용자 요구사항에 따른 기능 확장, 반복 조회 최적화 및 운영 관측성 확보를 위한 후속 개선을 계획하고 있습니다.",
+            "table": {
+              "wrap": true,
+              "head": [
+                "개선 영역",
+                "개선 설계",
+                "설계 목적"
+              ],
+              "rows": [
+                [
+                  "AI 기능 확장",
+                  "미지원 질의 DB 저장 및 분석",
+                  "실제 사용자 요구사항을 기반으로 조회 Tool 확장"
+                ],
+                [
+                  "조회 성능",
+                  "Redis 기반 조회 결과 캐싱",
+                  "동일 조건의 반복 조회 감소 및 응답 성능 개선"
+                ],
+                [
+                  "AI 관측성",
+                  "AI 요청 이력 및 처리 결과 기록",
+                  "응답시간, 오류 유형, API 사용량 및 질의 패턴 분석"
+                ]
+              ]
+            }
+          },
+          {
+            "text": "미지원 질의를 수집하여 개발자 검토 후 신규 조회 기능에 반영하고, 반복적인 데이터 조회에 대해서는 캐싱을 적용하는 등 실제 서비스 이용 패턴을 기반으로 지속적인 개선이 가능하도록 설계할 예정입니다.\n\n기술적 의사결정, 현재 아키텍처의 제약사항, 상세 개선 설계 및 검증 기준은 별도의 Engineering Documentation에서 관리합니다.",
+            "links": [
+              {
+                "label": "Engineering Documentation",
+                "url": "https://github.com/jin123346/PortPulse/tree/main/docs"
+              },
+              {
+                "label": "Engineering Roadmap",
+                "url": "https://github.com/jin123346/PortPulse/blob/main/docs/06-engineering-roadmap.md"
+              }
+            ]
+          }
+        ]
       }
-    ],
-    "resultsTitle": "결과 · 데이터 품질 지표",
-    "results": [
-      {
-        "value": "88,427건",
-        "label": "입출항 신고 적재 (중복 신고 79건 판정)"
-      },
-      {
-        "value": "77.1% → 96.2%",
-        "label": "신고 ↔ 관제 매칭률: 1등급만 적용 대비 6단계 규칙 누적 (관제 대상 입항 85,169건 기준)"
-      },
-      {
-        "value": "341,198 = 341,198",
-        "label": "관제 이벤트 raw → fact 건수 일치"
-      },
-      {
-        "value": "88,348 = 88,348",
-        "label": "입항 합계 fact → mart 일치, mart 누락일 0"
-      },
-      "33개 항만 일일 KPI·이상징후 대시보드와 선박 히스토리, 파이프라인 실행·재개, 품질 모니터링까지 구현하고 Airflow로 6시간 간격 정기 수집 운영 중",
-      "PostgreSQL 모니터링: Healthcheck 정상화, pg_up = 1, Prometheus Target 정상 수집, Grafana–Prometheus 연결, 6개 패널 구성, 테스트 알림 이메일 수신까지 검증",
-      "배운 점: 출항 기록이 없는 배를 \"정박 중\"으로 보여주다 다음 항만 입항 기록과의 모순을 발견해 \"출항 미확인\" 상태를 따로 둠. 집계와 목록은 같은 기준이어야 숫자가 맞고, 범위 조건·복합 인덱스·LATERAL 같은 SQL 선택이 조회 성능을 좌우함",
-      "향후: DB 플래그 기반 협조적 취소, 출항 누락 건수 모니터링 지표, 인덱스 적용 전후 EXPLAIN ANALYZE 기록, Controller·Repository 테스트 코드"
     ],
     "tech": [
       "Python",
@@ -864,23 +1774,17 @@
       "postgres_exporter",
       "Prometheus",
       "Grafana",
-      "Grafana Alerting"
+      "Grafana Alerting",
+      "React",
+      "Gemini API",
+      "Function Calling",
+      "Nginx"
     ],
     "images": [
       {
-        "src": "assets/images/projects/port-pulse/port-kpi.webp",
-        "alt": "항만별 KPI 표: 입항, 출항, 7일 대비, 전년 동기, 상태",
-        "caption": "항만별 KPI 33개: 7일 대비·전년 동기 증감, 열 정렬·검색"
-      },
-      {
-        "src": "assets/images/projects/port-pulse/port-detail.webp",
-        "alt": "항만 상세 화면: 인천항 입항 선박 목록과 체류 상태",
-        "caption": "항만 상세: 그날 입항·출항 선박 목록, KPI 수와 목록 건수 일치, 체류 상태(완료·예정·경과·출항 미확인)"
-      },
-      {
-        "src": "assets/images/projects/port-pulse/run-history.png",
-        "alt": "대시보드 최근 실행 이력: 스케줄·터미널 실행 구분과 수집 기간",
-        "caption": "대시보드 실행 이력: 스케줄(Airflow)·터미널 실행이 같은 이력에 기록"
+        "src": "assets/images/projects/port-pulse/analytics-charts.webp",
+        "alt": "기간별 통계 차트: 날짜별 입출항 추이, 항만별 순위, 입항·출항 구성, 항만별 추이 비교, 항만별 기간 집계 표",
+        "caption": "기간별 통계 차트: 날짜별 추이, 항만별 순위·추이 비교, 기간 집계"
       }
     ],
     "links": [
